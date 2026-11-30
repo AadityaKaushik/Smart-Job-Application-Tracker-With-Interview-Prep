@@ -66,6 +66,10 @@ def create_app(
         if not demo_on:
             raise HTTPException(status_code=404, detail="demo endpoints are off (set FL_DEMO_ENABLED=true)")
 
+    @app.get("/health")
+    def health() -> dict:
+        return {"status": "ok"}
+
     @app.get("/fl/model")
     def get_current_model() -> dict:
         return _serialise(registry.current)
