@@ -9,14 +9,17 @@ import {
   type PracticeAttemptStatus,
 } from '@/lib/prep-api'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { FormError, FormField } from '@/components/shared/Form'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { SectionCard } from '@/components/shared/SectionCard'
 
-const QUESTION_COUNTS = [3, 5, 8]
-const MINUTES_PER_QUESTION = [5, 10, 15]
+const MIN_QUESTIONS = 3
+const MAX_QUESTIONS = 10
+const MIN_MINUTES = 1
+const MAX_MINUTES = 30
 
 const RATINGS = [
   { value: 1, label: 'Could not answer' },
@@ -46,11 +49,16 @@ function formatClock(totalSeconds: number) {
 
 export function MockInterviewPage() {
   const queryClient = useQueryClient()
-  const [count, setCount] = useState(5)
-  const [minutesPerQuestion, setMinutesPerQuestion] = useState(10)
+  const [countRaw, setCountRaw] = useState('')
+  const [minutesRaw, setMinutesRaw] = useState('')
   const [questions, setQuestions] = useState<MockInterviewQuestion[] | null>(null)
   const [index, setIndex] = useState(0)
   const [results, setResults] = useState<Result[]>([])
+
+  const count = parseInt(countRaw, 10)
+  const minutesPerQuestion = parseInt(minutesRaw, 10)
+  const countValid = !Number.isNaN(count) && count >= MIN_QUESTIONS && count <= MAX_QUESTIONS
+  const minutesValid = !Number.isNaN(minutesPerQuestion) && minutesPerQuestion >= MIN_MINUTES && minutesPerQuestion <= MAX_MINUTES
 
   const startMutation = useMutation({
     mutationFn: () => getMockInterview(count),
@@ -81,15 +89,32 @@ export function MockInterviewPage() {
       {questions === null && (
         <SectionCard title="Set up the session">
           <div className="space-y-5">
-            <OptionGroup label="Number of questions" options={QUESTION_COUNTS} value={count} onChange={setCount} />
-            <OptionGroup
-              label="Minutes per question"
-              options={MINUTES_PER_QUESTION}
-              value={minutesPerQuestion}
-              onChange={setMinutesPerQuestion}
-            />
+            <FormField id="question-count" label={`Number of questions (${MIN_QUESTIONS}–${MAX_QUESTIONS})`}>
+              <Input
+                id="question-count"
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                placeholder={`${MIN_QUESTIONS}–${MAX_QUESTIONS}`}
+                value={countRaw}
+                onChange={(e) => setCountRaw(e.target.value.replace(/\D/g, ''))}
+                className="w-32"
+              />
+            </FormField>
+            <FormField id="minutes-per-q" label={`Minutes per question (${MIN_MINUTES}–${MAX_MINUTES})`}>
+              <Input
+                id="minutes-per-q"
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                placeholder={`${MIN_MINUTES}–${MAX_MINUTES}`}
+                value={minutesRaw}
+                onChange={(e) => setMinutesRaw(e.target.value.replace(/\D/g, ''))}
+                className="w-32"
+              />
+            </FormField>
             {startMutation.isError && <FormError>Could not load the questions. Try again.</FormError>}
-            <Button onClick={() => startMutation.mutate()} disabled={startMutation.isPending}>
+            <Button onClick={() => startMutation.mutate()} disabled={!countValid || !minutesValid || startMutation.isPending}>
               <PlayIcon aria-hidden />
               Start
             </Button>
@@ -119,37 +144,6 @@ export function MockInterviewPage() {
       )}
 
       {finished && <Summary results={results} />}
-    </div>
-  )
-}
-
-function OptionGroup({
-  label,
-  options,
-  value,
-  onChange,
-}: {
-  label: string
-  options: number[]
-  value: number
-  onChange: (value: number) => void
-}) {
-  return (
-    <div role="group" aria-label={label} className="space-y-2">
-      <p className="text-sm font-medium">{label}</p>
-      <div className="flex flex-wrap gap-2">
-        {options.map((option) => (
-          <Button
-            key={option}
-            type="button"
-            variant={option === value ? 'default' : 'outline'}
-            aria-pressed={option === value}
-            onClick={() => onChange(option)}
-          >
-            {option}
-          </Button>
-        ))}
-      </div>
     </div>
   )
 }

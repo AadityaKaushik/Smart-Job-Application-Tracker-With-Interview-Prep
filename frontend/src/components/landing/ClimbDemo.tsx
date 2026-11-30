@@ -28,7 +28,7 @@ export function ClimbDemo() {
   return (
     <figure
       aria-label="Example: one application climbing from saved to offer"
-      className="rounded-md bg-background p-4 text-foreground sm:p-6"
+      className="rounded-lg border bg-card p-4 text-card-foreground sm:p-6"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >

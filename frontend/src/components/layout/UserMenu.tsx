@@ -1,7 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import { ChevronsUpDown, CircleHelpIcon, LogOut, Monitor, Moon, Sun, UserRound } from 'lucide-react'
 import { useAuth } from '@/hooks/use-auth'
-import { replayTour } from '@/lib/tour'
 import { useTheme, type ThemePreference } from '@/hooks/use-theme'
 import {
   DropdownMenu,
@@ -53,9 +52,9 @@ export function UserMenu() {
           <UserRound />
           Profile
         </DropdownMenuItem>
-        <DropdownMenuItem onSelect={replayTour}>
+        <DropdownMenuItem onSelect={() => navigate('/help')}>
           <CircleHelpIcon />
-          Replay product tour
+          Help
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuLabel className="text-xs font-medium text-muted-foreground">Theme</DropdownMenuLabel>

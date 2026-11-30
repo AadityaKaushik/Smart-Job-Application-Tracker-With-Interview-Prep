@@ -1,4 +1,4 @@
-import { apiFetch } from '@/lib/api-client'
+import { apiFetch, apiFetchBlob } from '@/lib/api-client'
 
 export interface UserProfile {
   id: string
@@ -18,8 +18,32 @@ export function getMyProfile() {
   return apiFetch<UserProfile>('/users/me')
 }
 
-export function updateMyProfile(input: Partial<Pick<UserProfile, 'email' | 'display_name' | 'target_role' | 'timezone'>> & { graduation_year?: number | null }) {
+export function updateMyProfile(
+  input: Partial<Pick<UserProfile, 'email' | 'display_name' | 'target_role' | 'target_date' | 'timezone'>> & {
+    graduation_year?: number | null
+  },
+) {
   return apiFetch<UserProfile>('/users/me', { method: 'PATCH', body: input })
+}
+
+export function changeMyPassword(input: { current_password: string; new_password: string }) {
+  return apiFetch<void>('/users/me/password', { method: 'POST', body: input })
+}
+
+export function exportMyData() {
+  return apiFetchBlob('/users/me/export')
+}
+
+export type ReportType = 'applications' | 'analytics_summary' | 'progress_report'
+export type ReportFormat = 'pdf' | 'csv'
+
+export async function exportReportFile(input: { report_type: ReportType; format: ReportFormat }) {
+  const created = await apiFetch<{ id: string }>('/reports', { method: 'POST', body: input })
+  return apiFetchBlob(`/reports/${created.id}/file`)
+}
+
+export function deleteMyAccount(confirmation: string) {
+  return apiFetch<void>('/users/me', { method: 'DELETE', body: { confirmation } })
 }
 
 export interface OnboardingResult {

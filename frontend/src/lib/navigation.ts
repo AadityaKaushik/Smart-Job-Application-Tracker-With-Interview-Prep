@@ -6,7 +6,6 @@ import {
   Briefcase,
   Building2,
   FileText,
-  FileDown,
   HandCoins,
   Target,
   LayoutDashboard,
@@ -65,11 +64,9 @@ export const navGroups: NavGroup[] = [
     ],
   },
   {
-    label: 'More',
-    collapsed: true,
+    label: 'ML',
     items: [
-      { label: 'Reports', path: '/reports', icon: FileDown },
-      { label: 'Privacy / FL', path: '/privacy', icon: ShieldCheck },
+      { label: 'Privacy & FL', path: '/privacy', icon: ShieldCheck },
     ],
   },
 ]

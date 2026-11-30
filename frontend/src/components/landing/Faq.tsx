@@ -7,7 +7,7 @@ const QUESTIONS: { q: string; a: string }[] = [
   },
   {
     q: 'Does it cost anything?',
-    a: 'No. Create an account with your email, or sign in with Google, GitHub or LinkedIn.',
+    a: 'No. Create an account with your email and password.',
   },
   {
     q: 'Does Cohort apply to jobs or read my LinkedIn for me?',
@@ -30,10 +30,6 @@ const QUESTIONS: { q: string; a: string }[] = [
     a: 'Only your own, to answer your own request. It runs on a local model by default, so nothing leaves the server. If a hosted provider is turned on, the app tells you while it is active. Drafts are never sent for you.',
   },
   {
-    q: 'Why do I need to enter a code when I sign up?',
-    a: 'The 6-digit code proves the email address is yours, so nobody can create an account with an address they do not own. The same kind of code resets a forgotten password.',
-  },
-  {
     q: 'Does it work on my phone?',
     a: 'Yes. Every page works at phone width, in light and dark themes.',
   },
@@ -41,7 +37,7 @@ const QUESTIONS: { q: string; a: string }[] = [
 
 export function Faq() {
   return (
-    <div className="divide-y border-y-2 border-rule">
+    <div className="divide-y border-y border-border">
       {QUESTIONS.map((item) => (
         <details key={item.q} className="group py-1">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 text-left text-base font-semibold sm:text-lg [&::-webkit-details-marker]:hidden">
