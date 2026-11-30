@@ -75,26 +75,28 @@ describe('ContactsPage', () => {
     expect(screen.getAllByText(/Staff Engineer · Acme/).length).toBeGreaterThan(0)
   })
 
-  it('changes the referral status and marks a contact as contacted', async () => {
+  it('changes the relation and marks a contact as contacted', async () => {
     vi.mocked(listContacts).mockResolvedValue([contact()])
     const user = userEvent.setup()
     renderPage()
 
     await screen.findByText('Priya Nair')
-    await user.selectOptions(screen.getByLabelText('Referral status for Priya Nair'), 'submitted')
-    await waitFor(() => expect(updateContact).toHaveBeenCalledWith('c-1', { referral_status: 'submitted' }))
+    await user.selectOptions(screen.getByLabelText('Relation for Priya Nair'), 'recruiter')
+    await waitFor(() => expect(updateContact).toHaveBeenCalledWith('c-1', { relationship: 'recruiter' }))
 
     await user.click(screen.getByRole('button', { name: 'Mark contacted' }))
     await waitFor(() => expect(markContactContacted).toHaveBeenCalledWith('c-1'))
   })
 
-  it('filters by referral status through the API', async () => {
-    vi.mocked(listContacts).mockResolvedValue([contact()])
+  it('filters by relation', async () => {
+    vi.mocked(listContacts).mockResolvedValue([contact(), contact({ id: 'c-2', name: 'Sam Recruiter', relationship: 'recruiter' })])
     const user = userEvent.setup()
     renderPage()
 
     await screen.findByText('Priya Nair')
-    await user.click(screen.getByRole('button', { name: 'Requested' }))
-    await waitFor(() => expect(listContacts).toHaveBeenCalledWith('requested'))
+    expect(screen.getByText('Sam Recruiter')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Recruiter' }))
+    expect(screen.queryByText('Priya Nair')).not.toBeInTheDocument()
+    expect(screen.getByText('Sam Recruiter')).toBeInTheDocument()
   })
 })

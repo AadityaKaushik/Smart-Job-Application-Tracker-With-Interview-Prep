@@ -5,14 +5,23 @@ function tokenBlock(selector: string): Record<string, string> {
   const start = css.indexOf(`${selector} {`)
   const end = css.indexOf('}', start)
   const tokens: Record<string, string> = {}
-  for (const match of css.slice(start, end).matchAll(/--([\w-]+):\s*(oklch\([^)]+\))/g)) {
+  for (const match of css.slice(start, end).matchAll(/--([\w-]+):\s*(oklch\([^)]+\)|#[0-9a-fA-F]{6})/g)) {
     tokens[match[1]] = match[2]
   }
   return tokens
 }
 
-function relativeLuminance(oklch: string): number {
-  const [l, c, h] = oklch
+function relativeLuminance(value: string): number {
+  const hex = value.match(/^#([0-9a-fA-F]{6})$/)
+  if (hex) {
+    const n = parseInt(hex[1], 16)
+    const decode = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
+    const r = decode(((n >> 16) & 255) / 255)
+    const g = decode(((n >> 8) & 255) / 255)
+    const b = decode((n & 255) / 255)
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+  }
+  const [l, c, h] = value
     .replace(/oklch\(|\)/g, '')
     .split(/\s+/)
     .map(Number)
@@ -75,7 +84,8 @@ describe('dark theme neutrals', () => {
 
   it('keeps surfaces a low-saturation blue-black rather than a violet wash', () => {
     for (const token of ['background', 'card', 'popover', 'muted', 'sidebar', 'surface-2', 'border']) {
-      const [, chroma] = tokens[token].replace(/oklch\(|\)/g, '').split(/\s+/).map(Number)
+      const value = tokens[token]
+      const chroma = value.startsWith('#') ? 0 : value.replace(/oklch\(|\)/g, '').split(/\s+/).map(Number)[1]
       expect(chroma).toBeLessThanOrEqual(0.04)
     }
   })

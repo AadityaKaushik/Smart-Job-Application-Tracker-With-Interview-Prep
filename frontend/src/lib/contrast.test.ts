@@ -11,6 +11,11 @@ function block(selector: string): Record<string, string> {
 
 // linear-light sRGB, which is what relative luminance needs
 function toRgb(value: string): Rgb {
+  const hex = value.match(/^#([0-9a-f]{6})$/i)
+  if (hex) {
+    const n = parseInt(hex[1], 16)
+    return [decode(((n >> 16) & 255) / 255), decode(((n >> 8) & 255) / 255), decode((n & 255) / 255)]
+  }
   const m = value.match(/^oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\)$/)
   if (!m) throw new Error(`unsupported colour: ${value}`)
   const [l, c, h] = [Number(m[1]), Number(m[2]), (Number(m[3]) * Math.PI) / 180]

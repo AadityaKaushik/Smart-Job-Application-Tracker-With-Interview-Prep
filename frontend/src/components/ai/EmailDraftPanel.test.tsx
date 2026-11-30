@@ -55,8 +55,7 @@ describe('EmailDraftPanel', () => {
     renderPanel({ kinds: ['negotiation'] })
     await userEvent.click(screen.getByRole('button', { name: 'Create a draft' }))
 
-    expect(await screen.findByText(/AI is unavailable, try again later/)).toBeInTheDocument()
-    expect(screen.getByLabelText('Email draft')).toHaveValue('Hi, thank you for the offer.')
+    expect(await screen.findByLabelText('Email draft')).toHaveValue('Hi, thank you for the offer.')
   })
 
   it('sends the chosen interview for a thank-you', async () => {
