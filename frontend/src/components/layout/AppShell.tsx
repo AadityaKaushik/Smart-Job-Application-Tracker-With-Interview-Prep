@@ -1,6 +1,5 @@
 import { Suspense, useEffect, useState } from 'react'
-import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { useAuth } from '@/hooks/use-auth'
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Search } from 'lucide-react'
 import { BrandGlyph } from '@/components/brand/BrandMark'
 import { AppSidebar } from '@/components/layout/AppSidebar'
@@ -26,7 +25,6 @@ function prefersExpandedSidebar(): boolean {
 
 export function AppShell() {
   const { pathname } = useLocation()
-  const { user } = useAuth()
   const navigate = useNavigate()
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
@@ -67,10 +65,6 @@ export function AppShell() {
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [])
 
-  if (user?.onboarded === false) {
-    return <Navigate to="/onboarding" replace />
-  }
-
   return (
     <SidebarProvider defaultOpen={prefersExpandedSidebar()}>
       <a
@@ -80,13 +74,13 @@ export function AppShell() {
         Skip to content
       </a>
       <AppSidebar />
-      <SidebarInset className="min-w-0">
+      <SidebarInset className="min-w-0 overflow-x-clip">
         <header className="sticky print:hidden bg-background top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b px-3 sm:px-4">
           <SidebarTrigger className="hidden md:inline-flex" aria-label="Toggle sidebar" />
           <Link to="/" aria-label="Cohort dashboard" className="rounded-lg md:hidden">
             <BrandGlyph className="size-7" />
           </Link>
-          <Separator orientation="vertical" className="h-4" />
+          <Separator orientation="vertical" className="h-4 !self-center" />
           <Breadcrumbs crumbs={breadcrumbsFor(pathname)} />
           <div className="ml-auto flex items-center gap-2">
             <button

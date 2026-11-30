@@ -24,11 +24,10 @@ describe('HelpPage', () => {
     }
   })
 
-  it('covers import, bookmarking and the tour anchor', () => {
-    renderHelp('/help#tour')
+  it('covers import and bookmarking', () => {
+    renderHelp()
 
     expect(screen.getByRole('heading', { name: 'Import and bookmark jobs' })).toBeInTheDocument()
-    expect(document.getElementById('tour')).not.toBeNull()
   })
 
   it('links to the privacy policy', () => {

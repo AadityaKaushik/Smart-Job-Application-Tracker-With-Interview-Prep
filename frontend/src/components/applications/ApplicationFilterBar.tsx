@@ -91,7 +91,7 @@ export function ApplicationFilterBar({ filters, onChange }: ApplicationFilterBar
           ))}
         </NativeSelect>
       </div>
-      <div className="w-32">
+      <div className="w-36">
         <label htmlFor="filter-work-mode" className="sr-only">
           Work mode
         </label>
@@ -103,18 +103,6 @@ export function ApplicationFilterBar({ filters, onChange }: ApplicationFilterBar
             </option>
           ))}
         </NativeSelect>
-      </div>
-      <div className="w-36">
-        <label htmlFor="filter-from" className="sr-only">
-          Applied from
-        </label>
-        <Input id="filter-from" type="date" value={filters.date_from} onChange={(e) => onChange({ ...filters, date_from: e.target.value })} />
-      </div>
-      <div className="w-36">
-        <label htmlFor="filter-to" className="sr-only">
-          Applied until
-        </label>
-        <Input id="filter-to" type="date" value={filters.date_to} onChange={(e) => onChange({ ...filters, date_to: e.target.value })} />
       </div>
       {hasActiveFilters(filters) && (
         <Button type="button" variant="ghost" onClick={() => onChange(NO_FILTERS)}>

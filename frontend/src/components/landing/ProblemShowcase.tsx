@@ -51,7 +51,7 @@ function ProblemRow({ item }: { item: Problem }) {
     <li ref={ref} className="grid gap-6 rounded-md border bg-card p-5 sm:p-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-center lg:gap-10">
       <div className="space-y-4">
         <p className="tabular text-sm text-muted-foreground">{item.number}</p>
-        <h3 className="text-display text-3xl sm:text-4xl">{item.problem}</h3>
+        <h3 className="text-xl font-bold tracking-tight sm:text-2xl">{item.problem}</h3>
         <p className="text-sm/relaxed text-muted-foreground">{item.detail}</p>
         <p className="flex gap-3 border-l-[3px] border-signal pl-3 text-sm/relaxed font-medium">{item.fix}</p>
       </div>

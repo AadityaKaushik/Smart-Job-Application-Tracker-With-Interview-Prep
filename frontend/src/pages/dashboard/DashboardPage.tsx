@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowRightIcon, PlusIcon } from 'lucide-react'
@@ -44,14 +44,7 @@ function stagesFor(applications: ApplicationSummary[]): AscentStage[] {
   }))
 }
 
-function useClock(): Date {
-  const [now, setNow] = useState(() => new Date())
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(new Date()), 30_000)
-    return () => window.clearInterval(timer)
-  }, [])
-  return now
-}
+
 
 export function DashboardPage() {
   const applicationsQuery = useQuery({
@@ -107,8 +100,7 @@ export function DashboardPage() {
     <div className="space-y-8">
       <PageHeader
         title="Dashboard"
-        eyebrow={<DashboardClock />}
-        description="Where each application stands, what is coming up, and what needs a nudge."
+        description="Track your applications, upcoming interviews, and next steps."
         actions={
           <Button variant="cta" size="lg" asChild>
             <Link to="/applications/new">
@@ -216,18 +208,7 @@ export function DashboardPage() {
   )
 }
 
-function DashboardClock() {
-  const now = useClock()
-  return (
-    <span className="inline-flex items-center gap-3">
-      <span>{format(now, 'EEEE d MMMM')}</span>
-      <span aria-hidden className="h-3 w-px bg-border" />
-      <time dateTime={now.toISOString()} className="tabular text-foreground">
-        {format(now, 'HH:mm')}
-      </time>
-    </span>
-  )
-}
+
 
 function BoardHeading({ id, action, children }: { id: string; action?: ReactNode; children: ReactNode }) {
   return (

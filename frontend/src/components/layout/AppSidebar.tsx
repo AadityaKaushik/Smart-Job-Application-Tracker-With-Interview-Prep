@@ -2,7 +2,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { ChevronDownIcon } from 'lucide-react'
 import { BrandGlyph, BrandMark } from '@/components/brand/BrandMark'
 import { UserMenu } from '@/components/layout/UserMenu'
-import { isNavItemActive, navGroups, secondaryNavItems, type NavItem } from '@/lib/navigation'
+import { isNavItemActive, navGroups, type NavItem } from '@/lib/navigation'
 import {
   Sidebar,
   SidebarContent,
@@ -16,7 +16,6 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
-  SidebarSeparator,
   useSidebar,
 } from '@/components/ui/sidebar'
 
@@ -104,10 +103,7 @@ export function AppSidebar() {
         </nav>
       </SidebarContent>
 
-      <SidebarSeparator />
-
-      <SidebarFooter>
-        <NavList items={secondaryNavItems} />
+      <SidebarFooter className="border-t border-sidebar-border">
         <UserMenu />
       </SidebarFooter>
 

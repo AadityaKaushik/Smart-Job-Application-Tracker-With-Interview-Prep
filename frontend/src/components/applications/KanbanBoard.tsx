@@ -50,7 +50,7 @@ export function KanbanBoard({ applications, onMove }: KanbanBoardProps) {
   }
 
   return (
-    <div className="flex gap-3 overflow-x-auto pb-2" data-testid="kanban-board">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="kanban-board">
       {BOARD_COLUMNS.map((column) => {
         const cards = applications.filter((application) => application.status === column)
         const droppable = dragged ? canDrop(dragged, column) : false
@@ -67,7 +67,7 @@ export function KanbanBoard({ applications, onMove }: KanbanBoardProps) {
             onDragLeave={() => setOverColumn((current) => (current === column ? null : current))}
             onDrop={(event) => handleDrop(event, column)}
             className={cn(
-              'flex w-64 shrink-0 flex-col rounded-lg border bg-muted/30 p-2 transition-colors',
+              'flex flex-col rounded-lg border bg-muted/30 p-2 transition-colors',
               dragged && droppable && 'border-primary/50',
               dragged && !droppable && dragged.status !== column && 'opacity-60',
               overColumn === column && droppable && 'bg-primary/5',
@@ -77,7 +77,7 @@ export function KanbanBoard({ applications, onMove }: KanbanBoardProps) {
               {formatLabel(column)}
               <span className="text-xs font-normal text-muted-foreground">{cards.length}</span>
             </h3>
-            <ul className="flex min-h-16 flex-1 flex-col gap-2">
+            <ul className="flex max-h-60 min-h-16 flex-1 flex-col gap-2 overflow-y-auto pr-1">
               {cards.map((application) => (
                 <li
                   key={application.id}
@@ -102,31 +102,35 @@ export function KanbanBoard({ applications, onMove }: KanbanBoardProps) {
                   <p className="text-muted-foreground">{application.job_title}</p>
                   <div className="mt-2 flex items-center justify-between gap-2 text-xs text-muted-foreground">
                     <span>{application.days_in_stage} days</span>
-                    <label className="sr-only" htmlFor={`move-${application.id}`}>
-                      Move {application.company.name} to
-                    </label>
-                    <select
-                      id={`move-${application.id}`}
-                      value=""
-                      onChange={(event) => {
-                        if (event.target.value) {
-                          onMove(application, event.target.value as ApplicationStatusValue)
-                        }
-                      }}
-                      className="h-6 max-w-[7.5rem] rounded border bg-background px-1 text-xs"
-                    >
-                      <option value="">Move to</option>
-                      {application.allowed_next_statuses.map((status) => (
-                        <option key={status} value={status}>
-                          {formatLabel(status)}
-                        </option>
-                      ))}
-                      {application.correction_statuses.map((status) => (
-                        <option key={status} value={status}>
-                          {formatLabel(status)} (correction)
-                        </option>
-                      ))}
-                    </select>
+                    {(application.allowed_next_statuses.length > 0 || application.correction_statuses.length > 0) && (
+                      <>
+                        <label className="sr-only" htmlFor={`move-${application.id}`}>
+                          Move {application.company.name} to
+                        </label>
+                        <select
+                          id={`move-${application.id}`}
+                          value=""
+                          onChange={(event) => {
+                            if (event.target.value) {
+                              onMove(application, event.target.value as ApplicationStatusValue)
+                            }
+                          }}
+                          className="h-6 max-w-[7.5rem] rounded border bg-background px-1 text-xs"
+                        >
+                          <option value="">Move to</option>
+                          {application.allowed_next_statuses.map((status) => (
+                            <option key={status} value={status}>
+                              {formatLabel(status)}
+                            </option>
+                          ))}
+                          {application.correction_statuses.map((status) => (
+                            <option key={status} value={status}>
+                              {formatLabel(status)} (correction)
+                            </option>
+                          ))}
+                        </select>
+                      </>
+                    )}
                   </div>
                 </li>
               ))}

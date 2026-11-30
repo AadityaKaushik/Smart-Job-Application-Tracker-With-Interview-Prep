@@ -17,7 +17,6 @@ import {
   type DirectorySource,
 } from '@/lib/directory-api'
 import { formatLabel } from '@/lib/labels'
-import { DIFFICULTY_LABEL, DifficultyBadge } from '@/components/shared/DifficultyBadge'
 import { listTopics } from '@/lib/prep-api'
 import { DIRECTORY_NOTE } from '@/pages/directory/DirectoryPage'
 
@@ -167,7 +166,7 @@ export function DirectoryProfilePage() {
         </CardHeader>
         <CardContent className="space-y-4">
           <p className="text-xs text-muted-foreground">
-            Shared by candidates, separate from the indicative difficulty below. Only group figures are shown.
+            Shared by candidates. Only group figures are shown.
           </p>
           {company.community_summaries.length === 0 ? (
             <p className="text-sm text-muted-foreground">
@@ -250,12 +249,6 @@ export function DirectoryProfilePage() {
             )}
 
             {pattern.notes && <p className="text-xs text-muted-foreground">{pattern.notes}</p>}
-
-            <div data-guide={patternIndex === 0 ? 'difficulty' : undefined} className="space-y-1">
-              <p className="text-xs font-medium">{DIFFICULTY_LABEL}</p>
-              <DifficultyBadge level={pattern.difficulty_level} />
-              {pattern.difficulty_basis && <p className="text-xs text-muted-foreground">{pattern.difficulty_basis}</p>}
-            </div>
 
             <div className="space-y-1">
               <p className="text-xs font-medium">Expected pay</p>

@@ -33,7 +33,6 @@ import { GoalsPage } from '@/pages/goals/GoalsPage'
 import { DirectoryPage } from '@/pages/directory/DirectoryPage'
 import { DirectoryProfilePage } from '@/pages/directory/DirectoryProfilePage'
 import { LandingPage } from '@/pages/landing/LandingPage'
-import { OnboardingPage } from '@/pages/onboarding/OnboardingPage'
 import { StoriesListPage } from '@/pages/stories/StoriesListPage'
 import { StoryDetailPage } from '@/pages/stories/StoryDetailPage'
 import { StoryFormPage } from '@/pages/stories/StoryFormPage'
@@ -41,6 +40,7 @@ import { ForgotPasswordPage } from '@/pages/auth/ForgotPasswordPage'
 import { ResetPasswordPage } from '@/pages/auth/ResetPasswordPage'
 import { VerifyEmailPage } from '@/pages/auth/VerifyEmailPage'
 import { FederatedLearningDemoPage } from '@/pages/privacy/FederatedLearningDemoPage'
+import { AccountPage } from '@/pages/account/AccountPage'
 
 function App() {
   return (
@@ -53,7 +53,6 @@ function App() {
       <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
       <Route path="/help" element={<HelpPage />} />
       <Route element={<ProtectedRoute signedOutHome={<LandingPage />} />}>
-        <Route path="/onboarding" element={<OnboardingPage />} />
         <Route element={<AppShell />}>
           <Route index element={<DashboardPage />} />
           <Route path="/applications" element={<ApplicationsListPage />} />
@@ -89,6 +88,7 @@ function App() {
           <Route path="/goals" element={<GoalsPage />} />
           <Route path="/directory" element={<DirectoryPage />} />
           <Route path="/directory/:slug" element={<DirectoryProfilePage />} />
+          <Route path="/profile" element={<AccountPage />} />
         </Route>
       </Route>
       <Route path="*" element={<NotFoundPage />} />
