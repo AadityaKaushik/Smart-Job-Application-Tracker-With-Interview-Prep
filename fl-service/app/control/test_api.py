@@ -8,6 +8,16 @@ from app.control.api import create_app
 from app.server.model_registry import ModelRegistry, run_and_publish_round
 from app.server.strategy import MinCohortFedAvg
 
+def test_health_returns_ok() -> None:
+    registry = ModelRegistry(zero_parameters())
+    client = TestClient(create_app(registry))
+
+    response = client.get("/health")
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
+
+
 def test_get_current_model_returns_version_zero_initially() -> None:
     registry = ModelRegistry(zero_parameters())
     client = TestClient(create_app(registry))
