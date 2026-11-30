@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { CopyIcon, MailIcon } from 'lucide-react'
 import { createContactDraft, createEmailDraft, EMAIL_DRAFT_LABELS, type ContactDraftKind, type EmailDraftKind } from '@/lib/ai-api'
@@ -15,11 +15,12 @@ interface EmailDraftPanelProps {
   contactId?: string
   kinds?: EmailDraftKind[]
   interviews?: { id: string; round_number: number; round_type: string }[]
+  autoDraft?: boolean
 }
 
 const ALL_KINDS: EmailDraftKind[] = ['thank_you', 'follow_up', 'negotiation', 'referral_request', 'reconnect', 'referral_thanks']
 
-export function EmailDraftPanel({ applicationId, contactId, kinds = ALL_KINDS, interviews = [] }: EmailDraftPanelProps) {
+export function EmailDraftPanel({ applicationId, contactId, kinds = ALL_KINDS, interviews = [], autoDraft = false }: EmailDraftPanelProps) {
   const [kind, setKind] = useState<EmailDraftKind>(kinds[0])
   const [interviewId, setInterviewId] = useState('')
   const draft = useMutation({
@@ -28,6 +29,13 @@ export function EmailDraftPanel({ applicationId, contactId, kinds = ALL_KINDS, i
         ? createContactDraft(contactId, kind as ContactDraftKind)
         : createEmailDraft(applicationId!, kind, kind === 'thank_you' && interviewId ? interviewId : undefined),
   })
+
+  useEffect(() => {
+    if (autoDraft && !draft.data && !draft.isPending && !draft.isError) {
+      draft.mutate()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoDraft])
 
   return (
     <div className="space-y-3">
@@ -51,10 +59,12 @@ export function EmailDraftPanel({ applicationId, contactId, kinds = ALL_KINDS, i
           ))}
         </NativeSelect>
       )}
-      <Button type="button" variant="outline" size="sm" disabled={draft.isPending} onClick={() => draft.mutate()}>
-        <MailIcon aria-hidden />
-        {draft.isPending ? 'Drafting…' : draft.data ? 'Draft again' : 'Create a draft'}
-      </Button>
+      {!draft.data && (
+        <Button type="button" variant="outline" size="sm" disabled={draft.isPending} onClick={() => draft.mutate()}>
+          <MailIcon aria-hidden />
+          {draft.isPending ? 'Drafting…' : 'Create a draft'}
+        </Button>
+      )}
       {draft.isPending && <Skeleton role="status" aria-label="Drafting the email" className="h-40 w-full rounded-lg" />}
       {draft.isError && <p role="alert" className="text-sm text-destructive">Could not create a draft. Try again later.</p>}
       <div aria-live="polite">

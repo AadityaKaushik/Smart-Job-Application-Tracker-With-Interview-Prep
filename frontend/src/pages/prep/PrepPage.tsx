@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlarmClockIcon, CheckCircle2Icon, CircleIcon, LibraryIcon, ListTodoIcon, PencilLineIcon, PlusIcon, TargetIcon, TimerIcon, Trash2Icon } from 'lucide-react'
-import { format, isPast } from 'date-fns'
+import { format, isBefore, parseISO, startOfDay } from 'date-fns'
 import {
   createPreparationTask,
   deletePreparationTask,
@@ -14,6 +14,14 @@ import {
   type TopicMasteryView,
 } from '@/lib/prep-api'
 import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -40,14 +48,23 @@ export function PrepPage() {
   const topicsQuery = useQuery({ queryKey: ['topics'], queryFn: listTopics })
 
   const [selectedTopic, setSelectedTopic] = useState<TopicMasteryView | null>(null)
+  const [taskDialogOpen, setTaskDialogOpen] = useState(false)
   const [newTaskTitle, setNewTaskTitle] = useState('')
   const [newTaskTopicId, setNewTaskTopicId] = useState('')
+  const [newTaskDueDate, setNewTaskDueDate] = useState('')
 
   const createMutation = useMutation({
-    mutationFn: () => createPreparationTask({ topic_id: newTaskTopicId, title: newTaskTitle }),
+    mutationFn: () =>
+      createPreparationTask({
+        topic_id: newTaskTopicId,
+        title: newTaskTitle,
+        due_date: newTaskDueDate || undefined,
+      }),
     onSuccess: () => {
       setNewTaskTitle('')
       setNewTaskTopicId('')
+      setNewTaskDueDate('')
+      setTaskDialogOpen(false)
       queryClient.invalidateQueries({ queryKey: ['preparation-tasks'] })
       queryClient.invalidateQueries({ queryKey: ['preparation-progress'] })
     },
@@ -79,8 +96,11 @@ export function PrepPage() {
   }
 
   const tasks = tasksQuery.data ?? []
+  const todayStart = startOfDay(new Date())
+  const isTaskOverdue = (task: PreparationTask) =>
+    task.status === 'open' && task.due_date !== null && isBefore(parseISO(task.due_date), todayStart)
   const completed = tasks.filter((task) => task.status === 'completed').length
-  const overdue = tasks.filter((task) => task.status === 'open' && task.due_date !== null && isPast(new Date(task.due_date))).length
+  const overdue = tasks.filter(isTaskOverdue).length
   const topics = progressQuery.data?.topics ?? []
   const strongTopics = topics.filter((topic) => topic.sufficient_evidence && topic.mastery_score >= 0.7).length
 
@@ -151,42 +171,17 @@ export function PrepPage() {
         </SectionCard>
 
         <div data-guide="tasks">
-        <SectionCard title="Preparation tasks" description="Turn a weak topic into a scheduled task.">
+        <SectionCard
+          title="Preparation tasks"
+          description="Turn a weak topic into a scheduled task."
+          action={
+            <Button size="sm" onClick={() => setTaskDialogOpen(true)}>
+              <PlusIcon aria-hidden />
+              Add task
+            </Button>
+          }
+        >
           <div className="space-y-4">
-            <form onSubmit={handleCreateTask} className="flex flex-col gap-3 rounded-lg border bg-surface-2/50 p-3 sm:flex-row sm:items-end">
-              <div className="flex-1">
-                <FormField id="new-task-title" label="New task">
-                  <Input
-                    id="new-task-title"
-                    className="bg-card"
-                    placeholder="e.g. Practice 10 array problems"
-                    value={newTaskTitle}
-                    onChange={(event) => setNewTaskTitle(event.target.value)}
-                  />
-                </FormField>
-              </div>
-              <div className="w-full sm:w-48">
-                <FormField id="new-task-topic" label="Topic">
-                  <Select value={newTaskTopicId} onValueChange={setNewTaskTopicId}>
-                    <SelectTrigger id="new-task-topic" className="w-full bg-card">
-                      <SelectValue placeholder="Choose a topic" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {(topicsQuery.data ?? []).map((topic) => (
-                        <SelectItem key={topic.id} value={topic.id}>
-                          {topic.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </FormField>
-              </div>
-              <Button type="submit" disabled={createMutation.isPending || !newTaskTitle.trim() || !newTaskTopicId}>
-                <PlusIcon aria-hidden />
-                Add task
-              </Button>
-            </form>
-
             {tasksQuery.isLoading && <LoadingRows rows={3} label="Loading tasks" />}
             {tasksQuery.isError && <ErrorState title="Couldn't load your tasks" error={tasksQuery.error} onRetry={() => tasksQuery.refetch()} />}
             {tasksQuery.data && tasksQuery.data.length === 0 && (
@@ -194,9 +189,9 @@ export function PrepPage() {
                 compact
                 icon={PencilLineIcon}
                 title="No preparation tasks yet"
-                description="Turn a weak topic into a scheduled task above."
+                description="Turn a weak topic into a scheduled task."
                 action={
-                  <Button onClick={() => document.getElementById('new-task-title')?.focus()}>
+                  <Button onClick={() => setTaskDialogOpen(true)}>
                     <PlusIcon aria-hidden />
                     Add your first task
                   </Button>
@@ -204,9 +199,9 @@ export function PrepPage() {
               />
             )}
             {tasksQuery.data && tasksQuery.data.length > 0 && (
-              <ul className="divide-y overflow-hidden rounded-lg border">
+              <ul className="divide-y max-h-80 overflow-y-auto rounded-lg border">
                 {tasksQuery.data.map((task) => {
-                  const isOverdue = task.status === 'open' && task.due_date !== null && isPast(new Date(task.due_date))
+                  const isOverdue = isTaskOverdue(task)
                   const done = task.status === 'completed'
                   return (
                     <li key={task.id} className="group/task flex items-center justify-between gap-3 px-3 py-2.5 transition-colors hover:bg-accent/40">
@@ -249,10 +244,8 @@ export function PrepPage() {
 
       <div>
       <SectionCard title="Topic mastery" description="Select a topic to see how much evidence it rests on, then practise it.">
-        {progressQuery.isLoading && <Skeleton className="h-40 w-full rounded-lg" />}
-        {progressQuery.data && <TopicGrid topics={progressQuery.data.topics} onSelectTopic={setSelectedTopic} />}
         {selectedTopic && (
-          <p className="mt-4 flex flex-wrap items-center gap-x-2 rounded-lg bg-surface-2/60 px-3 py-2 text-sm text-muted-foreground">
+          <p className="mb-4 flex flex-wrap items-center gap-x-2 rounded-lg bg-surface-2/60 px-3 py-2 text-sm text-muted-foreground">
             <span>
               <span className="font-medium text-foreground">{selectedTopic.topic_name}</span>: {selectedTopic.observation_count} observation
               {selectedTopic.observation_count === 1 ? '' : 's'} so far.
@@ -262,8 +255,61 @@ export function PrepPage() {
             </Link>
           </p>
         )}
+        {progressQuery.isLoading && <Skeleton className="h-40 w-full rounded-lg" />}
+        {progressQuery.data && <TopicGrid topics={progressQuery.data.topics} selectedTopicId={selectedTopic?.topic_id} onSelectTopic={setSelectedTopic} />}
       </SectionCard>
       </div>
+
+      <Dialog open={taskDialogOpen} onOpenChange={setTaskDialogOpen}>
+        <DialogContent>
+          <form onSubmit={handleCreateTask} className="space-y-4">
+            <DialogHeader>
+              <DialogTitle>Add preparation task</DialogTitle>
+              <DialogDescription>Schedule practice for a topic you want to strengthen.</DialogDescription>
+            </DialogHeader>
+            <FormField id="new-task-title" label="Task">
+              <Input
+                id="new-task-title"
+                placeholder="e.g. Practice 10 array problems"
+                value={newTaskTitle}
+                onChange={(event) => setNewTaskTitle(event.target.value)}
+                required
+              />
+            </FormField>
+            <FormField id="new-task-topic" label="Topic">
+              <Select value={newTaskTopicId} onValueChange={setNewTaskTopicId}>
+                <SelectTrigger id="new-task-topic" className="w-full">
+                  <SelectValue placeholder="Choose a topic" />
+                </SelectTrigger>
+                <SelectContent>
+                  {(topicsQuery.data ?? []).map((topic) => (
+                    <SelectItem key={topic.id} value={topic.id}>
+                      {topic.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </FormField>
+            <FormField id="new-task-due-date" label="Due date (optional)">
+              <Input
+                id="new-task-due-date"
+                type="date"
+                value={newTaskDueDate}
+                onChange={(event) => setNewTaskDueDate(event.target.value)}
+              />
+            </FormField>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setTaskDialogOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={createMutation.isPending || !newTaskTitle.trim() || !newTaskTopicId}>
+                <PlusIcon aria-hidden />
+                {createMutation.isPending ? 'Adding...' : 'Add task'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

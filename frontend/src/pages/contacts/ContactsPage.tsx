@@ -11,7 +11,6 @@ import { Label } from '@/components/ui/label'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Textarea } from '@/components/ui/textarea'
 import { EmailDraftPanel } from '@/components/ai/EmailDraftPanel'
-import type { ContactDraftKind } from '@/lib/ai-api'
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { LoadingRows } from '@/components/shared/QueryStates'
@@ -22,17 +21,15 @@ import {
   deleteContact,
   listContacts,
   markContactContacted,
-  REFERRAL_STATUSES,
   RELATIONSHIPS,
   updateContact,
   type Contact,
   type ContactRelationship,
-  type ReferralStatus,
 } from '@/lib/contacts-api'
 import { formatLabel } from '@/lib/labels'
 import { cn } from '@/lib/utils'
 
-type Filter = ReferralStatus | 'all'
+type Filter = ContactRelationship | 'all'
 
 function ContactDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const queryClient = useQueryClient()
@@ -95,7 +92,7 @@ function ContactDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o
               <Input id="contact-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="contact-relationship">Relationship</Label>
+              <Label htmlFor="contact-relationship">Relation</Label>
               <NativeSelect
                 id="contact-relationship"
                 value={relationship}
@@ -139,15 +136,14 @@ function ContactDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o
 function ContactCard({ contact }: { contact: Contact }) {
   const queryClient = useQueryClient()
   const refresh = () => queryClient.invalidateQueries({ queryKey: contactKeys.all })
-  const changeStatus = useMutation({
-    mutationFn: (status: ReferralStatus) => updateContact(contact.id, { referral_status: status }),
+  const changeRelation = useMutation({
+    mutationFn: (relationship: ContactRelationship) => updateContact(contact.id, { relationship }),
     onSuccess: refresh,
   })
   const contacted = useMutation({ mutationFn: () => markContactContacted(contact.id), onSuccess: refresh })
   const remove = useMutation({ mutationFn: () => deleteContact(contact.id), onSuccess: refresh })
   const [confirmOpen, setConfirmOpen] = useState(false)
-  const [draftKind, setDraftKind] = useState<ContactDraftKind | null>(null)
-  const draftKinds: ContactDraftKind[] = ['referral_request', 'reconnect', 'referral_thanks']
+  const [draftOpen, setDraftOpen] = useState(false)
 
   return (
     <Card className="py-0">
@@ -174,22 +170,19 @@ function ContactCard({ contact }: { contact: Contact }) {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <NativeSelect
-            aria-label={`Referral status for ${contact.name}`}
-            className="w-36"
-            value={contact.referral_status}
-            onChange={(event) => changeStatus.mutate(event.target.value as ReferralStatus)}
+            aria-label={`Relation for ${contact.name}`}
+            className="w-40"
+            value={contact.relationship}
+            onChange={(event) => changeRelation.mutate(event.target.value as ContactRelationship)}
           >
-            {REFERRAL_STATUSES.map((value) => (
+            {RELATIONSHIPS.map((value) => (
               <option key={value} value={value}>
-                {value === 'none' ? 'No referral' : `Referral ${formatLabel(value).toLowerCase()}`}
+                {formatLabel(value)}
               </option>
             ))}
           </NativeSelect>
-          <Button variant="outline" size="sm" onClick={() => setDraftKind('referral_request')}>
+          <Button variant="outline" size="sm" onClick={() => setDraftOpen(true)}>
             Draft a referral request
-          </Button>
-          <Button variant="outline" size="sm" onClick={() => setDraftKind('reconnect')}>
-            Reconnect
           </Button>
           <Button variant="outline" size="sm" onClick={() => contacted.mutate()} disabled={contacted.isPending}>
             Mark contacted
@@ -204,16 +197,17 @@ function ContactCard({ contact }: { contact: Contact }) {
           </Button>
         </div>
       </CardContent>
-      <Dialog open={draftKind !== null} onOpenChange={(open) => !open && setDraftKind(null)}>
+      <Dialog open={draftOpen} onOpenChange={setDraftOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Message for {contact.name}</DialogTitle>
+            <DialogTitle>Referral request for {contact.name}</DialogTitle>
             <DialogDescription>A draft built from what you saved about this contact. Edit it and copy it. Nothing is sent.</DialogDescription>
           </DialogHeader>
-          {draftKind && (
+          {draftOpen && (
             <EmailDraftPanel
               contactId={contact.id}
-              kinds={[draftKind, ...draftKinds.filter((kind) => kind !== draftKind)]}
+              kinds={['referral_request']}
+              autoDraft
             />
           )}
         </DialogContent>
@@ -235,17 +229,18 @@ export function ContactsPage() {
   const [filter, setFilter] = useState<Filter>('all')
   const [dialogOpen, setDialogOpen] = useState(false)
   const query = useQuery({
-    queryKey: contactKeys.list(filter),
-    queryFn: () => listContacts(filter === 'all' ? undefined : filter),
+    queryKey: contactKeys.list('all'),
+    queryFn: () => listContacts(),
   })
-  const contacts = query.data ?? []
+  const allContacts = query.data ?? []
+  const contacts = filter === 'all' ? allContacts : allContacts.filter((contact) => contact.relationship === filter)
 
   return (
     <div className="mx-auto max-w-4xl space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold">Contacts</h2>
-          <p className="text-sm text-muted-foreground">Recruiters, referrers and peers, and where each referral stands.</p>
+          <p className="text-sm text-muted-foreground">Recruiters, hiring managers, referrers, and peers in your network.</p>
         </div>
         <Button onClick={() => setDialogOpen(true)}>
           <PlusIcon className="size-4" />
@@ -253,8 +248,8 @@ export function ContactsPage() {
         </Button>
       </div>
 
-      <div className="flex flex-wrap gap-1" role="group" aria-label="Filter by referral status">
-        {(['all', ...REFERRAL_STATUSES] as Filter[]).map((value) => (
+      <div className="flex flex-wrap gap-1" role="group" aria-label="Filter by relation">
+        {(['all', ...RELATIONSHIPS] as Filter[]).map((value) => (
           <Button
             key={value}
             variant="ghost"
@@ -263,7 +258,7 @@ export function ContactsPage() {
             className={cn(filter === value && 'bg-accent text-accent-foreground')}
             onClick={() => setFilter(value)}
           >
-            {value === 'all' ? 'All' : value === 'none' ? 'No referral' : formatLabel(value)}
+            {value === 'all' ? 'All' : formatLabel(value)}
           </Button>
         ))}
       </div>
@@ -282,7 +277,7 @@ export function ContactsPage() {
         <EmptyState
           compact
           icon={UsersIcon}
-          title={filter === 'all' ? 'No contacts yet' : 'No contacts with this referral status'}
+          title={filter === 'all' ? 'No contacts yet' : `No ${formatLabel(filter).toLowerCase()} contacts`}
           description="Add the people who can help, and we will nudge you when one goes quiet for a month."
           action={filter === 'all' ? <Button onClick={() => setDialogOpen(true)}>Add your first contact</Button> : undefined}
         />

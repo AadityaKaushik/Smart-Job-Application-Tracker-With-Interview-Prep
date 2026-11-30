@@ -38,6 +38,8 @@ export function ApplicationFormPage() {
   const [dateApplied, setDateApplied] = useState('')
   const [status, setStatus] = useState<ApplicationStatusValue>('SAVED')
   const [location, setLocation] = useState('')
+  const [priority, setPriority] = useState('')
+  const [workMode, setWorkMode] = useState('')
   const [jobUrl, setJobUrl] = useState('')
   const [notes, setNotes] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -49,6 +51,8 @@ export function ApplicationFormPage() {
       setJobTitle(detailQuery.data.job_title)
       setDateApplied(detailQuery.data.date_applied)
       setLocation(detailQuery.data.location ?? '')
+      setPriority(detailQuery.data.priority ?? '')
+      setWorkMode(detailQuery.data.work_mode ?? '')
       setJobUrl(detailQuery.data.job_url ?? '')
       setNotes(detailQuery.data.notes ?? '')
     }
@@ -81,6 +85,8 @@ export function ApplicationFormPage() {
       date_applied: dateApplied,
       status: isEditing ? undefined : status,
       location: location || null,
+      priority: priority ? (priority as ApplicationFormInput['priority']) : null,
+      work_mode: workMode ? (workMode as ApplicationFormInput['work_mode']) : null,
       job_url: jobUrl || null,
       notes: notes || null,
     })
@@ -138,7 +144,7 @@ export function ApplicationFormPage() {
               <div className="space-y-2">
                 <Label htmlFor="status">Status</Label>
                 <Select value={status} onValueChange={(value) => setStatus(value as ApplicationStatusValue)}>
-                  <SelectTrigger id="status">
+                  <SelectTrigger id="status" className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -158,6 +164,34 @@ export function ApplicationFormPage() {
             <div className="space-y-2">
               <Label htmlFor="jobUrl">Job URL</Label>
               <Input id="jobUrl" type="url" value={jobUrl} onChange={(event) => setJobUrl(event.target.value)} />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="priority">Priority</Label>
+              <Select key={`priority-${priority || 'NONE'}`} value={priority || 'NONE'} onValueChange={(value) => setPriority(value === 'NONE' ? '' : value)}>
+                <SelectTrigger id="priority" className="w-full">
+                  <SelectValue placeholder="Not set" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="NONE">Not set</SelectItem>
+                  <SelectItem value="high">High</SelectItem>
+                  <SelectItem value="medium">Medium</SelectItem>
+                  <SelectItem value="low">Low</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="workMode">Work mode</Label>
+              <Select key={`workMode-${workMode || 'NONE'}`} value={workMode || 'NONE'} onValueChange={(value) => setWorkMode(value === 'NONE' ? '' : value)}>
+                <SelectTrigger id="workMode" className="w-full">
+                  <SelectValue placeholder="Not set" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="NONE">Not set</SelectItem>
+                  <SelectItem value="remote">Remote</SelectItem>
+                  <SelectItem value="hybrid">Hybrid</SelectItem>
+                  <SelectItem value="onsite">Onsite</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
           </div>
           <div className="space-y-2">

@@ -142,12 +142,12 @@ describe('PrepPage', () => {
 
     expect(await screen.findByText(/no preparation tasks yet/i)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Add your first task' }))
-    expect(screen.getByLabelText('New task')).toHaveFocus()
+    const dialog = await screen.findByRole('dialog')
 
-    await user.type(screen.getByLabelText('New task'), 'Practice 10 array problems')
-    await user.click(screen.getByLabelText('Topic'))
+    await user.type(within(dialog).getByLabelText('Task'), 'Practice 10 array problems')
+    await user.click(within(dialog).getByLabelText('Topic'))
     await user.click(await screen.findByRole('option', { name: 'Arrays' }))
-    await user.click(screen.getByRole('button', { name: /add task/i }))
+    await user.click(within(dialog).getByRole('button', { name: /add task/i }))
 
     await waitFor(() => expect(createPreparationTask).toHaveBeenCalledWith({ topic_id: 'topic-1', title: 'Practice 10 array problems' }))
   })

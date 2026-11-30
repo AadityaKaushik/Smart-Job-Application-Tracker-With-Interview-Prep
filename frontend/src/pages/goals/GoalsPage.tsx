@@ -6,6 +6,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { NativeSelect } from '@/components/ui/native-select'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { LoadingRows } from '@/components/shared/QueryStates'
@@ -30,24 +31,51 @@ function intensity(count: number) {
   return 'bg-primary'
 }
 
-function Heatmap({ activity }: { activity: Activity }) {
-  const firstDay = new Date(`${activity.days[0]?.date ?? '1970-01-01'}T00:00:00Z`)
-  const offset = (firstDay.getUTCDay() + 6) % 7
+const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+function groupByMonth(days: Activity['days']) {
+  const groups: { key: string; label: string; offset: number; days: Activity['days'] }[] = []
+  for (const day of days) {
+    const key = day.date.slice(0, 7)
+    let group = groups[groups.length - 1]
+    if (!group || group.key !== key) {
+      const date = new Date(`${day.date}T00:00:00Z`)
+      group = {
+        key,
+        label: MONTH_NAMES[date.getUTCMonth()],
+        offset: (date.getUTCDay() + 6) % 7,
+        days: [],
+      }
+      groups.push(group)
+    }
+    group.days.push(day)
+  }
+  return groups
+}
+
+function Heatmap({ activity, range }: { activity: Activity; range: string }) {
+  const filteredDays = range === 'current' ? activity.days : activity.days.filter((d) => d.date.startsWith(`${range}-`))
+  const months = groupByMonth(filteredDays)
   return (
     <div className="space-y-2">
-      <div className="overflow-x-auto pb-1">
-        <div className="grid grid-flow-col grid-rows-7 gap-1" role="img" aria-label="Activity over the last weeks">
-          {Array.from({ length: offset }, (_, index) => (
-            <span key={`pad-${index}`} className="size-3" />
-          ))}
-          {activity.days.map((day) => (
-            <span
-              key={day.date}
-              title={`${day.date}: ${day.count} ${day.count === 1 ? 'action' : 'actions'}`}
-              className={cn('size-3 rounded-[3px]', intensity(day.count))}
-            />
-          ))}
-        </div>
+      <div className="flex flex-wrap items-start justify-between gap-2" role="img" aria-label="Activity over the last year">
+        {months.map((month) => (
+          <div key={month.key} className="flex shrink-0 flex-col items-center gap-1.5">
+            <div className="grid grid-flow-col grid-rows-7 gap-[3px]">
+              {Array.from({ length: month.offset }, (_, index) => (
+                <span key={`pad-${month.key}-${index}`} className="size-2.5" />
+              ))}
+              {month.days.map((day) => (
+                <span
+                  key={day.date}
+                  title={`${day.date}: ${day.count} ${day.count === 1 ? 'action' : 'actions'}`}
+                  className={cn('size-2.5 rounded-[2px]', intensity(day.count))}
+                />
+              ))}
+            </div>
+            <span className="text-[11px] text-muted-foreground">{month.label}</span>
+          </div>
+        ))}
       </div>
       <p className="text-xs text-muted-foreground">
         Current streak {activity.current_streak} {activity.current_streak === 1 ? 'day' : 'days'} · longest{' '}
@@ -113,8 +141,12 @@ export function GoalsPage() {
   const queryClient = useQueryClient()
   const [metric, setMetric] = useState<GoalMetric>('applications')
   const [target, setTarget] = useState('5')
+  const [activityRange, setActivityRange] = useState('current')
   const goals = useQuery({ queryKey: goalKeys.all, queryFn: listGoals })
-  const activity = useQuery({ queryKey: goalKeys.activity, queryFn: () => getActivity() })
+  const activity = useQuery({ queryKey: goalKeys.activity, queryFn: () => getActivity(52) })
+  const years = [...new Set((activity.data?.days ?? []).map((d) => d.date.slice(0, 4)))].sort((a, b) => b.localeCompare(a))
+  const currentYear = String(new Date().getUTCFullYear())
+  const pastYears = years.filter((y) => y !== currentYear)
   const save = useMutation({
     mutationFn: () => setGoal(metric, Number(target)),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: goalKeys.all }),
@@ -180,11 +212,28 @@ export function GoalsPage() {
         <p className="text-sm text-muted-foreground">No goals yet. Pick something to track above.</p>
       )}
 
-      <section aria-labelledby="activity-heading" className="space-y-2">
-        <h3 id="activity-heading" className="text-sm font-semibold">
-          Activity
-        </h3>
-        {activity.data ? <Heatmap activity={activity.data} /> : <LoadingRows rows={1} label="Loading activity" />}
+      <section aria-labelledby="activity-heading" className="space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <h3 id="activity-heading" className="text-sm font-semibold">
+            Activity
+          </h3>
+          {activity.data && (
+            <Select value={activityRange} onValueChange={setActivityRange}>
+              <SelectTrigger aria-label="Activity range" className="h-8 w-28 text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent align="end">
+                <SelectItem value="current">Current</SelectItem>
+                {pastYears.map((year) => (
+                  <SelectItem key={year} value={year}>
+                    {year}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        </div>
+        {activity.data ? <Heatmap activity={activity.data} range={activityRange} /> : <LoadingRows rows={1} label="Loading activity" />}
       </section>
     </div>
   )

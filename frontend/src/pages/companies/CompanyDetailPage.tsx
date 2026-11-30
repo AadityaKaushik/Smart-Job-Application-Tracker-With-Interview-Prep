@@ -87,7 +87,7 @@ export function CompanyDetailPage() {
       <div>
         <h2 className="text-lg font-semibold">{company.name}</h2>
         <p className="flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground">
-          <span>{company.industry ?? 'Industry not set'}</span>
+          {company.industry && <span>{company.industry}</span>}
           {company.website && (
             <a
               href={company.website}

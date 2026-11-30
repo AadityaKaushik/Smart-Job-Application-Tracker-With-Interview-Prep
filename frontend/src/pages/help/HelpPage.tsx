@@ -70,14 +70,6 @@ export function HelpPage() {
       <SectionCard title="Keyboard shortcuts" description="Single keys are ignored while you are typing in a field.">
         <ShortcutList />
       </SectionCard>
-
-      <section id="tour" className="scroll-mt-6">
-        <SectionCard title="Replay the tour">
-          <p className="text-sm text-pretty text-muted-foreground">
-            The guided tour of the main pages can be started again from the user menu, under "Replay product tour".
-          </p>
-        </SectionCard>
-      </section>
     </PublicPageFrame>
   )
 }
