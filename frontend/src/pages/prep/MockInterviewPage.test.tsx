@@ -42,21 +42,17 @@ describe('MockInterviewPage', () => {
   it('shows the start screen with the choices', () => {
     renderPage()
 
-    expect(screen.getByRole('group', { name: 'Number of questions' })).toBeInTheDocument()
-    for (const label of ['3', '5', '8']) {
-      expect(within(screen.getByRole('group', { name: 'Number of questions' })).getByRole('button', { name: label })).toBeInTheDocument()
-    }
-    for (const label of ['5', '10', '15']) {
-      expect(within(screen.getByRole('group', { name: 'Minutes per question' })).getByRole('button', { name: label })).toBeInTheDocument()
-    }
-    expect(screen.getByRole('button', { name: 'Start' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Number of questions (3–10)')).toBeInTheDocument()
+    expect(screen.getByLabelText('Minutes per question (1–30)')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Start' })).toBeDisabled()
   })
 
   it('posts the attempt for a rating and moves to the next question', async () => {
     const user = userEvent.setup()
     renderPage()
 
-    await user.click(within(screen.getByRole('group', { name: 'Number of questions' })).getByRole('button', { name: '3' }))
+    await user.type(screen.getByLabelText('Number of questions (3–10)'), '3')
+    await user.type(screen.getByLabelText('Minutes per question (1–30)'), '1')
     await user.click(screen.getByRole('button', { name: 'Start' }))
     expect(prepApi.getMockInterview).toHaveBeenCalledWith(3)
 
@@ -78,6 +74,8 @@ describe('MockInterviewPage', () => {
     const user = userEvent.setup()
     renderPage()
 
+    await user.type(screen.getByLabelText('Number of questions (3–10)'), '3')
+    await user.type(screen.getByLabelText('Minutes per question (1–30)'), '5')
     await user.click(screen.getByRole('button', { name: 'Start' }))
     await screen.findByText('Detect a cycle')
     await user.click(screen.getByRole('button', { name: /^3/ }))
