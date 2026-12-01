@@ -61,6 +61,8 @@ app:
     # log writes emails to the server log; smtp sends them through spring.mail.
     sender: ${APP_MAIL_SENDER:log}
     from-name: Cohort
+    # Send on a background thread after the commit, so a slow mail server never blocks sign-up.
+    async: ${APP_MAIL_ASYNC:true}
   auth:
     # Password sign-in is refused until the email is confirmed.
     email-verification-required: ${EMAIL_VERIFICATION_REQUIRED:true}
