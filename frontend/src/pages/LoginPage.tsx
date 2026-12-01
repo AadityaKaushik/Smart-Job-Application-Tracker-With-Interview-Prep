@@ -3,6 +3,8 @@ import { Link, Navigate, useLocation, useNavigate, type Location } from 'react-r
 import { AlertCircle } from 'lucide-react'
 import { useAuth } from '@/hooks/use-auth'
 import { ApiError } from '@/lib/api-client'
+import { EMAIL_NOT_VERIFIED } from '@/lib/auth-api'
+import type { VerifyEmailState } from '@/pages/auth/VerifyEmailPage'
 import { PasswordInput } from '@/components/auth/PasswordInput'
 import { AuthFrame, AuthIntro } from '@/components/layout/AuthFrame'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -33,6 +35,10 @@ export function LoginPage() {
       await login(email, password)
       navigate('/', { replace: true })
     } catch (err) {
+      if (err instanceof ApiError && err.code === EMAIL_NOT_VERIFIED) {
+        navigate('/verify-email', { state: { email, sendCode: true } satisfies VerifyEmailState })
+        return
+      }
       setError(err instanceof ApiError ? err.message : 'Something went wrong. Please try again.')
     } finally {
       setIsSubmitting(false)

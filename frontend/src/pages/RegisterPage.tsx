@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/hooks/use-auth'
 import { ApiError } from '@/lib/api-client'
+import type { VerifyEmailState } from '@/pages/auth/VerifyEmailPage'
 import { PasswordInput } from '@/components/auth/PasswordInput'
 import { AuthFrame, AuthIntro } from '@/components/layout/AuthFrame'
 import { Button } from '@/components/ui/button'
@@ -29,7 +30,11 @@ export function RegisterPage() {
     setFieldErrors({})
     setIsSubmitting(true)
     try {
-      await register(email, password, displayName)
+      const result = await register(email, password, displayName)
+      if (result?.verificationRequired) {
+        navigate('/verify-email', { state: { email } satisfies VerifyEmailState })
+        return
+      }
       navigate('/', { replace: true })
     } catch (err) {
       if (err instanceof ApiError) {
