@@ -9,7 +9,7 @@ import com.cohort.api.repository.RefreshTokenRepository;
 import com.cohort.api.repository.UserRepository;
 import com.cohort.api.security.LoginRateLimiter;
 import com.cohort.api.security.PasswordPolicyValidator;
-import com.cohort.api.service.mail.MailSender;
+import com.cohort.api.service.mail.MailRequested;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -19,6 +19,7 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,7 +36,7 @@ public class AccountRecoveryService {
     private final PasswordEncoder passwordEncoder;
     private final PasswordPolicyValidator passwordPolicyValidator;
     private final LoginRateLimiter codeRateLimiter;
-    private final MailSender mailSender;
+    private final ApplicationEventPublisher eventPublisher;
     private final Duration codeTtl;
     private final int maxAttempts;
     private final Duration resendCooldown;
@@ -48,7 +49,7 @@ public class AccountRecoveryService {
             PasswordEncoder passwordEncoder,
             PasswordPolicyValidator passwordPolicyValidator,
             LoginRateLimiter codeRateLimiter,
-            MailSender mailSender,
+            ApplicationEventPublisher eventPublisher,
             @Value("${app.auth.code.ttl-minutes}") long codeTtlMinutes,
             @Value("${app.auth.code.max-attempts}") int maxAttempts,
             @Value("${app.auth.code.resend-cooldown-seconds}") long resendCooldownSeconds) {
@@ -58,7 +59,7 @@ public class AccountRecoveryService {
         this.passwordEncoder = passwordEncoder;
         this.passwordPolicyValidator = passwordPolicyValidator;
         this.codeRateLimiter = codeRateLimiter;
-        this.mailSender = mailSender;
+        this.eventPublisher = eventPublisher;
         this.codeTtl = Duration.ofMinutes(codeTtlMinutes);
         this.maxAttempts = maxAttempts;
         this.resendCooldown = Duration.ofSeconds(resendCooldownSeconds);
@@ -120,7 +121,7 @@ public class AccountRecoveryService {
         authTokenRepository.invalidateOutstanding(user.getId(), purpose, now);
         String code = "%06d".formatted(secureRandom.nextInt(1_000_000));
         authTokenRepository.save(new AuthToken(user, purpose, saltedHash(code), now.plus(codeTtl)));
-        mailSender.send(user.getEmail(), subject(purpose), body(purpose, code));
+        eventPublisher.publishEvent(new MailRequested(user.getEmail(), subject(purpose), body(purpose, code)));
     }
 
     private User consume(String email, String code, Purpose purpose) {

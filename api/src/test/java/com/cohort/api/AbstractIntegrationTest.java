@@ -19,7 +19,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
  */
 @Testcontainers
 // Most suites register users and use them straight away; EmailCodeIntegrationTest covers the required path.
-@TestPropertySource(properties = "app.auth.email-verification-required=false")
+@TestPropertySource(properties = {"app.auth.email-verification-required=false", "app.mail.async=false"})
 public abstract class AbstractIntegrationTest {
 
     @TestConfiguration(proxyBeanMethods = false)
