@@ -1,10 +1,13 @@
 from __future__ import annotations
 
 import numpy as np
+import pytest
 from fastapi.testclient import TestClient
 
 from app.common.parameters import zero_parameters
-from app.control.api import create_app
+from app.common.schema import FEATURE_COUNT
+from app.control.api import ClientFeaturesPayload, create_app, demo_enabled
+from app.control.client_store import ClientFeatureStore
 from app.server.model_registry import ModelRegistry, run_and_publish_round
 from app.server.strategy import MinCohortFedAvg
 
@@ -76,3 +79,42 @@ def test_get_an_unknown_version_returns_404() -> None:
     response = client.get("/fl/model/42")
 
     assert response.status_code == 404
+
+
+def test_client_features_payload_validator_rejects_wrong_length() -> None:
+    with pytest.raises(ValueError, match="expected exactly"):
+        ClientFeaturesPayload._exactly_the_schema_length([0.1])
+    valid = [0.1] * FEATURE_COUNT
+    assert ClientFeaturesPayload._exactly_the_schema_length(valid) == valid
+
+
+def test_demo_enabled_reads_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("FL_DEMO_ENABLED", raising=False)
+    assert demo_enabled() is False
+    monkeypatch.setenv("FL_DEMO_ENABLED", "TRUE")
+    assert demo_enabled() is True
+
+
+def test_delete_synthetic_clients_endpoint_and_demo_models_listing() -> None:
+    store = ClientFeatureStore()
+    store.put("real-user", 1, np.zeros(FEATURE_COUNT))
+    client = TestClient(create_app(ModelRegistry(zero_parameters()), store, demo=True))
+
+    assert client.put("/fl/demo/synthetic-clients", json={"count": 4, "seed": 1}).status_code == 200
+    assert client.get("/fl/demo/status").json() == {
+        "synthetic_clients": 4,
+        "real_clients": 1,
+        "noise_levels": [1.0, 0.5, 0.25],
+    }
+
+    deleted = client.delete("/fl/demo/synthetic-clients")
+    assert deleted.status_code == 204
+    assert list(store.all()) == ["real-user"]
+
+    models = client.get("/fl/models").json()
+    assert models["central_ceiling"] is not None
+    assert 0.5 < models["central_ceiling"] <= 1.0
+
+    disabled = TestClient(create_app(ModelRegistry(zero_parameters()), store, demo=False))
+    assert disabled.delete("/fl/demo/synthetic-clients").status_code == 404
+    assert disabled.get("/fl/models").json()["central_ceiling"] is None

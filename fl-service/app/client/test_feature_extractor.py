@@ -156,3 +156,8 @@ def test_empty_dataset_produces_a_valid_all_zero_vector() -> None:
     assert vector.mastery_mean == 0.0
     assert vector.practice_volume == 0.0
     assert vector.application_volume == 0.0
+
+
+def test_unknown_round_type_raises_value_error() -> None:
+    with pytest.raises(ValueError, match="unknown round_type"):
+        extract_features(ClientDataset(), AS_OF, TargetRound(round_type="UNKNOWN", topics_tested=()))

@@ -90,3 +90,12 @@ def test_aggregate_fit_requires_previous_parameters_to_be_set_first() -> None:
     strategy = MinCohortFedAvg(min_cohort=3)
     with pytest.raises(RuntimeError):
         strategy.aggregate_fit(1, [], [])
+
+
+def test_unused_flower_strategy_hooks_return_expected_defaults() -> None:
+    strategy = MinCohortFedAvg(min_cohort=3)
+    assert strategy.initialize_parameters(None) is None  # type: ignore[arg-type]
+    assert strategy.configure_fit(1, None, None) == []  # type: ignore[arg-type]
+    assert strategy.configure_evaluate(1, None, None) == []  # type: ignore[arg-type]
+    assert strategy.aggregate_evaluate(1, [], []) == (None, {})
+    assert strategy.evaluate(1, None) is None  # type: ignore[arg-type]
