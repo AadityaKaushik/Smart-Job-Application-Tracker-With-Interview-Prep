@@ -7,6 +7,7 @@ from app.common.schema import FEATURE_BOUNDS, FEATURE_COUNT, FEATURE_NAMES
 from app.demo.synthetic import (
     SYNTHETIC_PREFIX,
     generate_synthetic_clients,
+    generate_synthetic_training_clients,
     is_synthetic,
     synthetic_client_id,
 )
@@ -54,3 +55,10 @@ def test_a_real_user_id_is_not_synthetic() -> None:
 def test_index_zero_is_rejected() -> None:
     with pytest.raises(ValueError):
         synthetic_client_id(0)
+
+
+def test_negative_client_counts_are_rejected() -> None:
+    with pytest.raises(ValueError, match="count must not be negative"):
+        generate_synthetic_clients(-1, seed=1)
+    with pytest.raises(ValueError, match="count must not be negative"):
+        generate_synthetic_training_clients(-1, seed=1)

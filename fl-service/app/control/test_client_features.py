@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import numpy as np
+import pytest
 from fastapi.testclient import TestClient
 
 from app.common.parameters import zero_parameters
@@ -99,4 +100,25 @@ def test_an_example_label_must_be_zero_or_one() -> None:
     response = client.put("/fl/client-features/user-1", json={"schema_version": 1, "features": [0.1] * FEATURE_COUNT, "examples": bad})
 
     assert response.status_code == 422
+
+
+def test_client_feature_store_rejects_mismatched_example_rows_and_labels() -> None:
+    store = ClientFeatureStore()
+    with pytest.raises(ValueError, match="example rows"):
+        store.put(
+            "user-1",
+            1,
+            np.zeros(FEATURE_COUNT),
+            np.zeros((2, FEATURE_COUNT)),
+            np.zeros(3, dtype=int),
+        )
+
+
+def test_client_feature_store_clear_removes_all_entries() -> None:
+    store = ClientFeatureStore()
+    store.put("user-1", 1, np.zeros(FEATURE_COUNT))
+    store.put("user-2", 1, np.ones(FEATURE_COUNT))
+    store.clear()
+    assert store.all() == {}
+    assert store.get("user-1") is None
 

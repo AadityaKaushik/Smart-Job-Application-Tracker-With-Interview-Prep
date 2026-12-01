@@ -1,5 +1,10 @@
 from __future__ import annotations
 
+import json
+import runpy
+import sys
+import urllib.request
+
 import numpy as np
 import pytest
 from fastapi.testclient import TestClient
@@ -9,7 +14,8 @@ from app.common.parameters import PARAMETER_COUNT
 from app.common.schema import FEATURE_COUNT
 from app.control.api import create_app
 from app.control.client_store import ClientFeatureStore
-from app.demo.simulate import main, run_demo
+from app.demo import simulate as simulate_module
+from app.demo.simulate import main, run_demo, urllib_http
 from app.demo.synthetic import is_synthetic
 from app.server.model_registry import ModelRegistry
 from app.server.strategy import DEFAULT_MIN_COHORT
@@ -35,10 +41,9 @@ class FakeStack:
             return response.json() if response.content else None
         if url == f"{API_URL}/api/v1/auth/login":
             return {"access_token": "token"}
-        if url == f"{API_URL}/api/v1/dev/fl/round":
-            assert token == "token"
-            return self._java_round()
-        raise AssertionError(f"unexpected call {method} {url}")
+        assert url == f"{API_URL}/api/v1/dev/fl/round", f"unexpected call {method} {url}"
+        assert token == "token"
+        return self._java_round()
 
     def _java_round(self) -> dict:
         for user_id in self.opted_in:
@@ -126,3 +131,78 @@ def test_main_needs_the_password_in_the_environment(monkeypatch: pytest.MonkeyPa
     monkeypatch.delenv("COHORT_DEMO_PASSWORD", raising=False)
 
     assert main(["--clients", "8"]) == 2
+
+
+def test_main_rejects_invalid_client_and_round_counts(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("COHORT_DEMO_PASSWORD", "secret")
+
+    assert main(["--clients", "-1", "--rounds", "1"]) == 2
+    assert main(["--clients", "1", "--rounds", "0"]) == 2
+
+
+def test_main_runs_demo_and_returns_zero(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("COHORT_DEMO_PASSWORD", "secret")
+    captured: list[tuple] = []
+
+    def fake_run_demo(http, fl_url, api_url, email, password, clients, rounds, seed):
+        captured.append((http, fl_url, api_url, email, password, clients, rounds, seed))
+        return []
+
+    monkeypatch.setattr("app.demo.simulate.run_demo", fake_run_demo)
+
+    assert main(["--clients", "2", "--rounds", "3", "--seed", "9"]) == 0
+    assert len(captured) == 1
+    assert captured[0][0] is urllib_http
+    assert captured[0][4:] == ("secret", 2, 3, 9)
+
+
+def test_urllib_http_sends_headers_and_parses_or_handles_empty_body(monkeypatch: pytest.MonkeyPatch) -> None:
+    recorded: list[tuple[urllib.request.Request, int, bytes]] = []
+
+    class FakeResponse:
+        def __init__(self, raw: bytes) -> None:
+            self._raw = raw
+
+        def read(self) -> bytes:
+            return self._raw
+
+        def __enter__(self) -> FakeResponse:
+            return self
+
+        def __exit__(self, *args) -> None:
+            return None
+
+    def fake_urlopen(request: urllib.request.Request, timeout: int = 0) -> FakeResponse:
+        raw = b'{"ok": true}' if request.data is not None else b""
+        recorded.append((request, timeout, raw))
+        return FakeResponse(raw)
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+
+    post_result = urllib_http("POST", "http://example.test/items", body={"x": 1}, token="tok-123")
+    assert post_result == {"ok": True}
+    req1, timeout1, _ = recorded[0]
+    assert req1.get_method() == "POST"
+    assert json.loads(req1.data.decode("utf-8")) == {"x": 1}
+    assert req1.get_header("Content-type") == "application/json"
+    assert req1.get_header("Authorization") == "Bearer tok-123"
+    assert timeout1 == 30
+
+    delete_result = urllib_http("DELETE", "http://example.test/items/1")
+    assert delete_result is None
+    req2, timeout2, _ = recorded[1]
+    assert req2.get_method() == "DELETE"
+    assert req2.data is None
+    assert req2.get_header("Content-type") is None
+    assert req2.get_header("Authorization") is None
+    assert timeout2 == 30
+
+
+def test_simulate_entrypoint_exits_with_main_status(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("COHORT_DEMO_PASSWORD", raising=False)
+    monkeypatch.setattr(sys, "argv", ["app.demo.simulate", "--clients", "2"])
+
+    with pytest.raises(SystemExit) as exc_info:
+        runpy.run_path(simulate_module.__file__, run_name="__main__")
+
+    assert exc_info.value.code == 2
