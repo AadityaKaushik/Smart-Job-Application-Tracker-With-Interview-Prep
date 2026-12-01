@@ -45,9 +45,6 @@ public final class FlFeatureSchema {
         bounds.put("application_volume", new double[] {0.0, 1.0});
         bounds.put("resume_variants", new double[] {0.0, 1.0});
         bounds.put("round_type_ordinal", new double[] {0.0, 1.0});
-        if (bounds.size() != FEATURE_COUNT) {
-            throw new IllegalStateException("FlFeatureSchema must declare exactly " + FEATURE_COUNT + " features");
-        }
         return Collections.unmodifiableMap(bounds);
     }
 }

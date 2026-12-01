@@ -106,7 +106,7 @@ public class NotificationListener {
     private ZoneId zoneFor(UUID userId) {
         return userRepository.findById(userId)
                 .map(user -> user.getTimezone())
-                .filter(timezone -> timezone != null && !timezone.isBlank())
+                .filter(timezone -> !timezone.isBlank())
                 .map(timezone -> {
                     try {
                         return ZoneId.of(timezone);
