@@ -132,7 +132,7 @@ public class EmailDraftService {
                 .map(EmailDraftService::firstName).orElse("there");
         String role = application.map(Application::getJobTitle).orElse(null);
         String roleAtCompany = role == null ? "a role at " + company : "the " + role + " role at " + company;
-        String title = contact.map(Contact::getRoleTitle).filter(value -> value != null && !value.isBlank()).orElse(null);
+        String title = contact.map(Contact::getRoleTitle).filter(value -> !value.isBlank()).orElse(null);
 
         return switch (kind) {
             case referral_request -> new Message(
@@ -188,7 +188,7 @@ public class EmailDraftService {
     }
 
     private String thankYou(Application application, String company, Optional<Interview> interview) {
-        String name = interview.map(Interview::getInterviewerName).filter(value -> value != null && !value.isBlank())
+        String name = interview.map(Interview::getInterviewerName).filter(value -> !value.isBlank())
                 .map(EmailDraftService::firstName).orElse("there");
         return "Hi " + name + ",\n\n"
                 + "Thank you for taking the time to talk with me about the " + application.getJobTitle() + " role at "

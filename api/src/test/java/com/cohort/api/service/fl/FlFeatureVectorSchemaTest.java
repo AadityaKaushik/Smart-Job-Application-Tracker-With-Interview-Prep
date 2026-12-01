@@ -14,6 +14,12 @@ class FlFeatureVectorSchemaTest {
     }
 
     @Test
+    void declaresABoundForEveryFeature() {
+        assertThat(FlFeatureSchema.FEATURE_BOUNDS).hasSize(FlFeatureSchema.FEATURE_COUNT);
+        assertThat(FlFeatureSchema.FEATURE_NAMES).hasSize(FlFeatureSchema.FEATURE_COUNT);
+    }
+
+    @Test
     void everyFieldIsAPrimitiveDouble() {
         for (RecordComponent component : FlFeatureVector.class.getRecordComponents()) {
             assertThat(component.getType())
