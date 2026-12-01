@@ -63,7 +63,7 @@ export function PageGuide({ guideId }: { guideId: GuideId }) {
 
   const target = current?.target
   const reposition = useCallback(() => {
-    setPlacement(place(findTarget(target), cardRef.current?.offsetHeight ?? 180))
+    setPlacement(place(findTarget(target), cardRef.current!.offsetHeight))
   }, [target])
 
   useLayoutEffect(() => {
