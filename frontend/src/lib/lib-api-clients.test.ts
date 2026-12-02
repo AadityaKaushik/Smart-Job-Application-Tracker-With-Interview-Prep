@@ -234,7 +234,8 @@ describe('api-client full branches', () => {
     )
     const r1 = await apiFetchBlob('/resumes/1/export')
     expect(r1.filename).toBe('resume final.pdf')
-    expect(r1.blob).toBeInstanceOf(Blob)
+    expect(r1.blob.constructor.name).toBe('Blob')
+    await expect(r1.blob.text()).resolves.toBe('pdf-bytes')
 
     fetchMock.mockResolvedValueOnce(new Response('csv-bytes', { status: 200 }))
     const r2 = await apiFetchBlob('/users/me/export', { method: 'GET' })
