@@ -1,4 +1,4 @@
-import { apiFetch } from '@/lib/api-client'
+import { API_BASE_URL, apiFetch } from '@/lib/api-client'
 
 export interface AuthUser {
   id: string
@@ -54,3 +54,31 @@ export async function listOAuthProviders(): Promise<OAuthProvider[]> {
   const response = await apiFetch<{ providers: OAuthProvider[] }>('/auth/oauth/providers', { skipAuth: true })
   return response.providers
 }
+
+export const OAUTH_PROVIDER_LABELS: Record<OAuthProvider, string> = {
+  google: 'Google',
+  github: 'GitHub',
+  linkedin: 'LinkedIn',
+}
+
+/** Where the browser goes to start a sign-in. The API runs the provider round trip and sends the user back to /oauth/callback. */
+export function oauthStartUrl(provider: OAuthProvider): string {
+  const apiOrigin = API_BASE_URL.replace(/\/api\/v1\/?$/, '')
+  return `${apiOrigin}/oauth2/authorization/${provider}`
+}
+
+/** The message for the ?oauth_error= code the API puts on /login when a provider sign-in did not finish. */
+export function oauthErrorMessage(code: string | null): string | null {
+  switch (code) {
+    case null:
+    case '':
+      return null
+    case 'unverified_email':
+      return "That provider hasn't verified your email address, so it can't be linked to an existing account. Verify it with the provider, or log in with your password."
+    case 'missing_email':
+      return "That provider didn't share an email address, so we couldn't create your account. Sign up with your email instead."
+    default:
+      return "Signing in with that provider didn't work. Please try again, or use your email and password."
+  }
+}
+

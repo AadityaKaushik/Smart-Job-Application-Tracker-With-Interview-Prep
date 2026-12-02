@@ -10,9 +10,9 @@ vi.mock('@/hooks/use-auth')
 
 const login = vi.fn()
 
-function renderLoginPage() {
+function renderLoginPage(entry = '/login') {
   return render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[entry]}>
       <LoginPage />
     </MemoryRouter>,
   )
@@ -71,6 +71,19 @@ describe('LoginPage', () => {
 
     expect(screen.getByText('Session ended')).toBeInTheDocument()
     expect(screen.getByText('Your session has expired. Please log in again.')).toBeInTheDocument()
+  })
+
+  it('explains why a provider sign-in did not finish', () => {
+    renderLoginPage('/login?oauth_error=unverified_email')
+
+    expect(screen.getByText("Sign-in didn't finish")).toBeInTheDocument()
+    expect(screen.getByText(/hasn't verified your email/)).toBeInTheDocument()
+  })
+
+  it('shows no sign-in error when the page is opened normally', () => {
+    renderLoginPage()
+
+    expect(screen.queryByText("Sign-in didn't finish")).not.toBeInTheDocument()
   })
 
   it('redirects away from the login page once authenticated', () => {

@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from 'react'
-import { Link, Navigate, useLocation, useNavigate, type Location } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate, useSearchParams, type Location } from 'react-router-dom'
 import { AlertCircle } from 'lucide-react'
 import { useAuth } from '@/hooks/use-auth'
 import { ApiError } from '@/lib/api-client'
-import { EMAIL_NOT_VERIFIED } from '@/lib/auth-api'
+import { EMAIL_NOT_VERIFIED, oauthErrorMessage } from '@/lib/auth-api'
 import type { VerifyEmailState } from '@/pages/auth/VerifyEmailPage'
+import { OAuthButtons } from '@/components/auth/OAuthButtons'
 import { PasswordInput } from '@/components/auth/PasswordInput'
 import { AuthFrame, AuthIntro } from '@/components/layout/AuthFrame'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -16,6 +17,8 @@ export function LoginPage() {
   const { login, isAuthenticated, sessionMessage } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
+  const [searchParams] = useSearchParams()
+  const oauthError = oauthErrorMessage(searchParams.get('oauth_error'))
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -55,6 +58,13 @@ export function LoginPage() {
           <AlertDescription>{sessionMessage}</AlertDescription>
         </Alert>
       )}
+      {oauthError && (
+        <Alert variant="destructive" className="mb-4">
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle>Sign-in didn&apos;t finish</AlertTitle>
+          <AlertDescription>{oauthError}</AlertDescription>
+        </Alert>
+      )}
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         <div className="space-y-2">
           <Label htmlFor="email">Email</Label>
@@ -88,6 +98,7 @@ export function LoginPage() {
           {isSubmitting ? 'Logging in…' : 'Log in'}
         </Button>
       </form>
+      <OAuthButtons />
       <p className="mt-5 text-center text-sm text-muted-foreground">
         <Link to="/forgot-password" className="font-medium text-primary underline-offset-4 hover:underline">
           Forgot your password?
