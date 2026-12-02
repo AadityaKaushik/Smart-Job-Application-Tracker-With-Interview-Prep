@@ -62,7 +62,7 @@ public final class OfferScorer {
             .collect(Collectors.joining(" and "));
 
         StringBuilder text = new StringBuilder(leader.companyName() + " leads " + runnerUp.companyName()
-                + " by " + gap + (gap == 1 ? " point" : " points") + ", mostly on " + favouring + ".");
+                + " by " + gap + " points, mostly on " + favouring + ".");
         OfferFactor against = byInfluence.get(byInfluence.size() - 1);
         if (influence(weights, leader, runnerUp, against) < 0) {
             text.append(" ").append(runnerUp.companyName()).append(" is ahead on ")

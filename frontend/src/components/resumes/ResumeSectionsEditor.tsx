@@ -102,7 +102,7 @@ function EntryForm({ initial, submitLabel, pending, onSubmit, onCancel }: EntryF
         <FormField id="section-title" label="Title">
           <Input
             id="section-title"
-            value={value.title ?? ''}
+            value={value.title as string}
             maxLength={200}
             onChange={(event) => set({ title: event.target.value })}
           />
@@ -110,7 +110,7 @@ function EntryForm({ initial, submitLabel, pending, onSubmit, onCancel }: EntryF
         <FormField id="section-organisation" label="Organisation">
           <Input
             id="section-organisation"
-            value={value.organisation ?? ''}
+            value={value.organisation as string}
             maxLength={200}
             onChange={(event) => set({ organisation: event.target.value })}
           />
@@ -120,7 +120,7 @@ function EntryForm({ initial, submitLabel, pending, onSubmit, onCancel }: EntryF
             <Input
               id="section-start"
               type="date"
-              value={value.start_date ?? ''}
+              value={value.start_date as string}
               onChange={(event) => set({ start_date: event.target.value })}
             />
           </FormField>
@@ -128,7 +128,7 @@ function EntryForm({ initial, submitLabel, pending, onSubmit, onCancel }: EntryF
             <Input
               id="section-end"
               type="date"
-              value={value.end_date ?? ''}
+              value={value.end_date as string}
               onChange={(event) => set({ end_date: event.target.value })}
             />
           </FormField>
@@ -138,7 +138,7 @@ function EntryForm({ initial, submitLabel, pending, onSubmit, onCancel }: EntryF
         <Textarea
           id="section-description"
           rows={3}
-          value={value.description ?? ''}
+          value={value.description as string}
           maxLength={4000}
           onChange={(event) => set({ description: event.target.value })}
         />

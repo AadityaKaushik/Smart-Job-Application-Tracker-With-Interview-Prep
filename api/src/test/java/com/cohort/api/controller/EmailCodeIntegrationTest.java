@@ -31,7 +31,7 @@ import org.springframework.test.web.servlet.ResultActions;
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import({AbstractIntegrationTest.ContainerConfig.class, EmailCodeIntegrationTest.MailConfig.class})
-@TestPropertySource(properties = "app.auth.email-verification-required=true")
+@TestPropertySource(properties = {"app.auth.email-verification-required=true", "app.mail.async=false"})
 class EmailCodeIntegrationTest extends AbstractIntegrationTest {
 
     record Sent(String to, String subject, String body) {

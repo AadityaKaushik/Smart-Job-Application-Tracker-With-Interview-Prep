@@ -8,6 +8,7 @@ from app.client.local_trainer import (
     InsufficientLocalDataError,
     get_parameters,
     new_local_model,
+    set_parameters,
     train_local_round,
 )
 from app.common.parameters import zero_parameters
@@ -72,3 +73,24 @@ def test_warm_start_from_nonzero_global_parameters_changes_the_result() -> None:
     from_nonzero = train_local_round(nonzero_global, x, y, seed=SEED)
 
     assert not np.array_equal(from_zero[0], from_nonzero[0])
+
+
+def test_set_parameters_rejects_unexpected_shapes() -> None:
+    model = new_local_model(SEED)
+    with pytest.raises(ValueError, match="unexpected parameter shapes"):
+        set_parameters(model, [np.zeros((2, FEATURE_COUNT)), np.zeros((1,))])
+    with pytest.raises(ValueError, match="unexpected parameter shapes"):
+        set_parameters(model, [np.zeros((1, FEATURE_COUNT)), np.zeros((2,))])
+
+
+def test_train_local_round_rejects_mismatched_sample_counts() -> None:
+    x, y = _synthetic_examples(MIN_LOCAL_EXAMPLES)
+    with pytest.raises(ValueError, match="rows"):
+        train_local_round(zero_parameters(), x, y[:-1], seed=SEED)
+
+
+def test_train_local_round_rejects_wrong_feature_count() -> None:
+    x = np.zeros((MIN_LOCAL_EXAMPLES, FEATURE_COUNT - 1))
+    y = np.array([0, 1, 0, 1, 0])
+    with pytest.raises(ValueError, match="columns"):
+        train_local_round(zero_parameters(), x, y, seed=SEED)
