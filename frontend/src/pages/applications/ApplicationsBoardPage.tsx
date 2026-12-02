@@ -74,10 +74,8 @@ export function ApplicationsBoardPage() {
   }
 
   function confirmCorrection() {
-    if (!pending || note.trim() === '') {
-      return
-    }
-    moveMutation.mutate({ id: pending.application.id, to_status: pending.target, note: note.trim() })
+    const correction = pending!
+    moveMutation.mutate({ id: correction.application.id, to_status: correction.target, note: note.trim() })
     setPending(null)
   }
 

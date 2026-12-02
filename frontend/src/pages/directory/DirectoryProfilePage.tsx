@@ -185,7 +185,7 @@ export function DirectoryProfilePage() {
             <div className="space-y-1">
               <p className="text-xs font-medium">Your contributions</p>
               <ul className="space-y-1 text-sm">
-                {(mine.data ?? [])
+                {mine.data!
                   .filter((item) => item.company_slug === company.slug)
                   .map((item) => (
                     <li key={item.id} className="flex flex-wrap items-center justify-between gap-2">
