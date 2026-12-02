@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/hooks/use-auth'
 import { ApiError } from '@/lib/api-client'
 import type { VerifyEmailState } from '@/pages/auth/VerifyEmailPage'
+import { OAuthButtons } from '@/components/auth/OAuthButtons'
 import { PasswordInput } from '@/components/auth/PasswordInput'
 import { AuthFrame, AuthIntro } from '@/components/layout/AuthFrame'
 import { Button } from '@/components/ui/button'
@@ -100,6 +101,7 @@ export function RegisterPage() {
           {isSubmitting ? 'Creating account…' : 'Create account'}
         </Button>
       </form>
+      <OAuthButtons />
       <p className="mt-5 text-center text-xs text-muted-foreground">
         Before you sign up, read the{' '}
         <Link to="/privacy-policy" className="underline underline-offset-4 hover:text-foreground">

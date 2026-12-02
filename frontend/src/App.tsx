@@ -39,6 +39,7 @@ import { StoryFormPage } from '@/pages/stories/StoryFormPage'
 import { ForgotPasswordPage } from '@/pages/auth/ForgotPasswordPage'
 import { ResetPasswordPage } from '@/pages/auth/ResetPasswordPage'
 import { VerifyEmailPage } from '@/pages/auth/VerifyEmailPage'
+import { OAuthCallbackPage } from '@/pages/auth/OAuthCallbackPage'
 import { FederatedLearningDemoPage } from '@/pages/privacy/FederatedLearningDemoPage'
 import { AccountPage } from '@/pages/account/AccountPage'
 
@@ -50,6 +51,7 @@ function App() {
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/verify-email" element={<VerifyEmailPage />} />
+      <Route path="/oauth/callback" element={<OAuthCallbackPage />} />
       <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
       <Route path="/help" element={<HelpPage />} />
       <Route element={<ProtectedRoute signedOutHome={<LandingPage />} />}>
