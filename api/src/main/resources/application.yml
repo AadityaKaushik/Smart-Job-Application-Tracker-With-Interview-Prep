@@ -58,9 +58,13 @@ app:
       client-id: ${LINKEDIN_CLIENT_ID:}
       client-secret: ${LINKEDIN_CLIENT_SECRET:}
   mail:
-    # log writes emails to the server log; smtp sends them through spring.mail.
+    # log writes emails to the server log; smtp sends them through spring.mail; brevo sends them through
+    # Brevo's HTTPS API, for hosts that block the SMTP ports (such as Render's free plan).
     sender: ${APP_MAIL_SENDER:log}
     from-name: Cohort
+    brevo-api-key: ${BREVO_API_KEY:}
+    # The address emails come from with brevo; it must be a verified sender in the Brevo account.
+    from-address: ${MAIL_FROM:}
     # Send on a background thread after the commit, so a slow mail server never blocks sign-up.
     async: ${APP_MAIL_ASYNC:true}
   auth:
