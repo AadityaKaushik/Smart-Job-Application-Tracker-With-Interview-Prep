@@ -15,6 +15,8 @@ interface AuthContextValue {
   login: (email: string, password: string) => Promise<void>
   register: (email: string, password: string, displayName: string) => Promise<{ verificationRequired: boolean } | void>
   confirmEmail?: (email: string, code: string) => Promise<void>
+  /** Stores the tokens the API handed back after a provider sign-in. False when either token is missing. */
+  completeOAuthSignIn?: (accessToken: string | null, refreshToken: string | null) => boolean
   logout: () => Promise<void>
 }
 
@@ -42,14 +44,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener(SESSION_EXPIRED_EVENT, handleSessionExpired)
   }, [queryClient])
 
-  function signIn(response: AuthResponse) {
-    if (!response.access_token || !response.refresh_token) {
+  function storeTokens(accessToken: string | null, refreshToken: string | null) {
+    if (!accessToken || !refreshToken) {
       return false
     }
-    setTokens(response.access_token, response.refresh_token)
+    setTokens(accessToken, refreshToken)
     setSessionMessage(null)
     setHasToken(true)
     return true
+  }
+
+  function signIn(response: AuthResponse) {
+    return storeTokens(response.access_token, response.refresh_token)
   }
 
   async function login(email: string, password: string) {
@@ -85,6 +91,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     login,
     register,
     confirmEmail,
+    completeOAuthSignIn: storeTokens,
     logout,
   }
 
