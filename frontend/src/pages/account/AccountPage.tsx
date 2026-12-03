@@ -17,6 +17,7 @@ import { PageHeader } from '@/components/shared/PageHeader'
 import { SectionCard } from '@/components/shared/SectionCard'
 import { useAuth } from '@/hooks/use-auth'
 import { ApiError } from '@/lib/api-client'
+import { PASSWORD_HINT, passwordComplexity } from '@/lib/validation'
 import {
   changeMyPassword,
   deleteMyAccount,
@@ -49,6 +50,7 @@ export function AccountPage() {
   const { logout, user } = useAuth()
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
+  const [passwordError, setPasswordError] = useState<string | null>(null)
   const [confirmation, setConfirmation] = useState('')
   const [exportOpen, setExportOpen] = useState(false)
   const [exportScope, setExportScope] = useState<ExportScope>('full_backup')
@@ -79,6 +81,12 @@ export function AccountPage() {
 
   function submitPassword(event: FormEvent) {
     event.preventDefault()
+    const problem = passwordComplexity(newPassword)
+    if (problem) {
+      setPasswordError(problem)
+      return
+    }
+    setPasswordError(null)
     passwordMutation.mutate()
   }
 
@@ -94,16 +102,20 @@ export function AccountPage() {
         <ProfileForm />
 
         <SectionCard title="Change password" description="You will be signed out everywhere and asked to sign in again.">
-          <form className="space-y-4" onSubmit={submitPassword}>
+          <form className="space-y-4" onSubmit={submitPassword} noValidate>
             <div className="grid gap-4 sm:grid-cols-2">
               <FormField id="current-password" label="Current password">
                 <Input id="current-password" type="password" autoComplete="current-password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} required />
               </FormField>
-              <FormField id="new-password" label="New password" hint="At least 10 characters.">
+              <FormField id="new-password" label="New password" hint={PASSWORD_HINT}>
                 <Input id="new-password" type="password" autoComplete="new-password" minLength={10} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required />
               </FormField>
             </div>
-            {passwordMutation.isError ? <FormError>{messageOf(passwordMutation.error, 'Could not change the password.')}</FormError> : null}
+            {passwordError ? (
+              <FormError>{passwordError}</FormError>
+            ) : passwordMutation.isError ? (
+              <FormError>{messageOf(passwordMutation.error, 'Could not change the password.')}</FormError>
+            ) : null}
             <FormActions>
               <Button type="submit" disabled={passwordMutation.isPending}>
                 Change password

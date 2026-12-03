@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/hooks/use-auth'
 import { ApiError } from '@/lib/api-client'
+import { PASSWORD_HINT, passwordComplexity } from '@/lib/validation'
 import type { VerifyEmailState } from '@/pages/auth/VerifyEmailPage'
 import { OAuthButtons } from '@/components/auth/OAuthButtons'
 import { PasswordInput } from '@/components/auth/PasswordInput'
@@ -29,6 +30,11 @@ export function RegisterPage() {
     event.preventDefault()
     setError(null)
     setFieldErrors({})
+    const passwordError = passwordComplexity(password)
+    if (passwordError) {
+      setFieldErrors({ password: passwordError })
+      return
+    }
     setIsSubmitting(true)
     try {
       const result = await register(email, password, displayName)
@@ -89,7 +95,7 @@ export function RegisterPage() {
             onChange={(event) => setPassword(event.target.value)}
             required
           />
-          <p className="text-xs text-muted-foreground">At least 10 characters.</p>
+          <p className="text-xs text-muted-foreground">{PASSWORD_HINT}</p>
           {fieldErrors.password && <p className="text-sm text-destructive">{fieldErrors.password}</p>}
         </div>
         {error && (

@@ -17,6 +17,18 @@ export const minLength =
   (value) =>
     value.length < length ? `${label} needs at least ${length} characters.` : null
 
+export const PASSWORD_HINT =
+  'At least 10 characters, with uppercase, lowercase, a digit, and a special character.'
+
+export const passwordComplexity: Rule = (value) =>
+  value.length >= 10 &&
+  /[a-z]/.test(value) &&
+  /[A-Z]/.test(value) &&
+  /[0-9]/.test(value) &&
+  /[^A-Za-z0-9]/.test(value)
+    ? null
+    : 'Password must include uppercase, lowercase, a digit, and a special character.'
+
 export const url: Rule = (value) => {
   if (value.trim() === '') {
     return null

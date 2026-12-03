@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { ApiError } from '@/lib/api-client'
 import { confirmPasswordReset, requestPasswordReset } from '@/lib/auth-api'
+import { PASSWORD_HINT, passwordComplexity } from '@/lib/validation'
 
 /** The address travels in router state from the forgot-password page, never in the URL. */
 export interface ResetPasswordState {
@@ -32,8 +33,9 @@ export function ResetPasswordPage() {
       setError(`Enter all ${CODE_LENGTH} digits of the code.`)
       return
     }
-    if (password.length < 10) {
-      setError('Use at least 10 characters.')
+    const passwordError = passwordComplexity(password)
+    if (passwordError) {
+      setError(passwordError)
       return
     }
     setIsSubmitting(true)
@@ -83,7 +85,7 @@ export function ResetPasswordPage() {
           </FormField>
         )}
         <CodeInput value={code} onChange={setCode} disabled={isSubmitting} autoFocus={Boolean(state.email)} />
-        <FormField id="new-password" label="New password" hint="At least 10 characters.">
+        <FormField id="new-password" label="New password" hint={PASSWORD_HINT}>
           <PasswordInput
             id="new-password"
             autoComplete="new-password"

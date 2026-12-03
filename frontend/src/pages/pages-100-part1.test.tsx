@@ -88,7 +88,7 @@ describe('pages part 1 white-box 100% coverage', () => {
     )
     fireEvent.change(screen.getByLabelText('Display name'), { target: { value: 'Ab' } })
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'x@y.com' } })
-    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'password1234' } })
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'Password123!' } })
     fireEvent.click(screen.getByRole('button', { name: /Create account/i }))
     await waitFor(() => {
       expect(screen.getByText('Too short')).toBeInTheDocument()
@@ -298,7 +298,7 @@ describe('pages part 1 white-box 100% coverage', () => {
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'a@b.com' } })
     const boxes = screen.getAllByRole('textbox', { name: /Digit/i })
     boxes.forEach((b, i) => fireEvent.change(b, { target: { value: String(i + 1) } }))
-    fireEvent.change(screen.getByLabelText(/New password/i), { target: { value: 'password1234' } })
+    fireEvent.change(screen.getByLabelText(/New password/i), { target: { value: 'Password123!' } })
     fireEvent.click(screen.getByRole('button', { name: /Reset password|Update password|Save password/i }))
     await waitFor(() => expect(screen.getByText('Something went wrong. Please try again.')).toBeInTheDocument())
     r.unmount()

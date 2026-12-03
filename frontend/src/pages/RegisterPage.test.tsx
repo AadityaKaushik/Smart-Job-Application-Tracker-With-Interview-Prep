@@ -37,14 +37,33 @@ describe('RegisterPage', () => {
     const user = userEvent.setup()
     renderRegisterPage()
 
+    expect(
+      screen.getByText('At least 10 characters, with uppercase, lowercase, a digit, and a special character.'),
+    ).toBeInTheDocument()
+
+    await user.type(screen.getByLabelText(/display name/i), 'Jane Doe')
+    await user.type(screen.getByLabelText(/email/i), 'jane@example.com')
+    await user.type(screen.getByLabelText(/^password/i), 'ValidPass1!')
+    await user.click(screen.getByRole('button', { name: /create account/i }))
+
+    await waitFor(() =>
+      expect(register).toHaveBeenCalledWith('jane@example.com', 'ValidPass1!', 'Jane Doe'),
+    )
+  })
+
+  it('blocks weak passwords before calling register and shows the complexity error', async () => {
+    const user = userEvent.setup()
+    renderRegisterPage()
+
     await user.type(screen.getByLabelText(/display name/i), 'Jane Doe')
     await user.type(screen.getByLabelText(/email/i), 'jane@example.com')
     await user.type(screen.getByLabelText(/^password/i), 'correcthorsebattery')
     await user.click(screen.getByRole('button', { name: /create account/i }))
 
-    await waitFor(() =>
-      expect(register).toHaveBeenCalledWith('jane@example.com', 'correcthorsebattery', 'Jane Doe'),
-    )
+    expect(
+      await screen.findByText('Password must include uppercase, lowercase, a digit, and a special character.'),
+    ).toBeInTheDocument()
+    expect(register).not.toHaveBeenCalled()
   })
 
   it('maps server field errors onto the offending inputs', async () => {
@@ -58,7 +77,7 @@ describe('RegisterPage', () => {
 
     await user.type(screen.getByLabelText(/display name/i), 'Jane Doe')
     await user.type(screen.getByLabelText(/email/i), 'jane@example.com')
-    await user.type(screen.getByLabelText(/^password/i), 'short')
+    await user.type(screen.getByLabelText(/^password/i), 'ValidPass1!')
     await user.click(screen.getByRole('button', { name: /create account/i }))
 
     expect(await screen.findByText('must be at least 10 characters')).toBeInTheDocument()
@@ -71,7 +90,7 @@ describe('RegisterPage', () => {
 
     await user.type(screen.getByLabelText(/display name/i), 'Jane Doe')
     await user.type(screen.getByLabelText(/email/i), 'jane@example.com')
-    await user.type(screen.getByLabelText(/^password/i), 'correcthorsebattery')
+    await user.type(screen.getByLabelText(/^password/i), 'ValidPass1!')
     await user.click(screen.getByRole('button', { name: /create account/i }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Unable to complete registration.')
