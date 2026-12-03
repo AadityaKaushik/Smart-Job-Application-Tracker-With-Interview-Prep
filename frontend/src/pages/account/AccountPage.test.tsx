@@ -70,9 +70,23 @@ describe('AccountPage white-box coverage', () => {
       </QueryClientProvider>,
     )
 
-    // Password change ApiError, fallback Error, and success -> logout
+    expect(
+      screen.getByText('At least 10 characters, with uppercase, lowercase, a digit, and a special character.'),
+    ).toBeInTheDocument()
+
+    // Client-side password complexity check blocks weak passwords before calling the API
     fireEvent.change(screen.getByLabelText('Current password'), { target: { value: 'oldpass1234' } })
     fireEvent.change(screen.getByLabelText('New password'), { target: { value: 'newpass12345' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Change password' }))
+    await waitFor(() =>
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'Password must include uppercase, lowercase, a digit, and a special character.',
+      ),
+    )
+    expect(changePwdSpy).not.toHaveBeenCalled()
+
+    // Password change ApiError, fallback Error, and success -> logout
+    fireEvent.change(screen.getByLabelText('New password'), { target: { value: 'Newpass12345!' } })
     fireEvent.click(screen.getByRole('button', { name: 'Change password' }))
     await waitFor(() => expect(screen.getByText('Wrong current password')).toBeInTheDocument())
 

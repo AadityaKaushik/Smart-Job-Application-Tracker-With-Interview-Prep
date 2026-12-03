@@ -144,7 +144,7 @@ describe('App, main, analytics, and auth pages white-box coverage', () => {
     )
     fireEvent.change(screen.getByLabelText('Display name'), { target: { value: 'A' } })
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'a@b.com' } })
-    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'secret123456' } })
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'Secret12345!' } })
     fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Something went wrong. Please try again.'))
 

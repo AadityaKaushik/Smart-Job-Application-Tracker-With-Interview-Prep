@@ -56,7 +56,7 @@ describe('email code step', () => {
 
     await user.type(screen.getByLabelText(/display name/i), 'Jane Doe')
     await user.type(screen.getByLabelText(/email/i), 'jane@example.com')
-    await user.type(screen.getByLabelText(/^password/i), 'correcthorsebattery')
+    await user.type(screen.getByLabelText(/^password/i), 'ValidPass1!')
     await user.click(screen.getByRole('button', { name: /create account/i }))
 
     expect(await screen.findByText(/verify page for jane@example.com \(code already sent\)/)).toBeInTheDocument()
@@ -69,7 +69,7 @@ describe('email code step', () => {
 
     await user.type(screen.getByLabelText(/display name/i), 'Jane Doe')
     await user.type(screen.getByLabelText(/email/i), 'jane@example.com')
-    await user.type(screen.getByLabelText(/^password/i), 'correcthorsebattery')
+    await user.type(screen.getByLabelText(/^password/i), 'ValidPass1!')
     await user.click(screen.getByRole('button', { name: /create account/i }))
 
     await waitFor(() => expect(screen.getByText('dashboard')).toBeInTheDocument())

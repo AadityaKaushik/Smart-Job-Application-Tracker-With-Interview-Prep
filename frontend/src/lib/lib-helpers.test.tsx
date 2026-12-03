@@ -9,7 +9,7 @@ import { band, readinessLevel } from '@/lib/readiness'
 import { textHints, textProblem } from '@/lib/text-quality'
 import { clearTourDone, isTourDone, markTourDone, replayTour, TOUR_REPLAY_EVENT } from '@/lib/tour'
 import { useInView } from '@/lib/use-in-view'
-import { email, hasErrors, minLength, positiveInteger, required, url, validate, cleanName } from '@/lib/validation'
+import { email, hasErrors, minLength, PASSWORD_HINT, passwordComplexity, positiveInteger, required, url, validate, cleanName } from '@/lib/validation'
 
 describe('action-queue full branches', () => {
   it('handles null dates, null topic_names, and date sorting across types', () => {
@@ -324,6 +324,15 @@ describe('debrief-topics, navigation, readiness, text-quality, storage states, v
     expect(errors).toEqual({ name: 'Name is required.' })
     expect(hasErrors(errors)).toBe(true)
     expect(hasErrors({})).toBe(false)
+
+    expect(PASSWORD_HINT).toBe('At least 10 characters, with uppercase, lowercase, a digit, and a special character.')
+    const complexityError = 'Password must include uppercase, lowercase, a digit, and a special character.'
+    expect(passwordComplexity('Short1!')).toBe(complexityError)
+    expect(passwordComplexity('UPPERCASE1!')).toBe(complexityError)
+    expect(passwordComplexity('lowercase1!')).toBe(complexityError)
+    expect(passwordComplexity('NoDigitsHere!')).toBe(complexityError)
+    expect(passwordComplexity('NoSpecialChar1')).toBe(complexityError)
+    expect(passwordComplexity('ValidPass1!')).toBeNull()
   })
 })
 

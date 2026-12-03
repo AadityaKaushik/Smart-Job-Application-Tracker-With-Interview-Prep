@@ -75,26 +75,30 @@ describe('account recovery pages', { timeout: 20000 }, () => {
     const user = userEvent.setup()
     renderAt('/reset-password', { email: 'jane@example.com' })
 
+    expect(
+      screen.getByText('At least 10 characters, with uppercase, lowercase, a digit, and a special character.'),
+    ).toBeInTheDocument()
+
     await typeCode(user, '482915')
-    await user.type(screen.getByLabelText(/new password/i), 'a-long-enough-password')
+    await user.type(screen.getByLabelText(/new password/i), 'ValidPass1!')
     await user.click(screen.getByRole('button', { name: /update password/i }))
 
     await waitFor(() =>
       expect(authApi.confirmPasswordReset).toHaveBeenCalledWith({
         email: 'jane@example.com',
         code: '482915',
-        new_password: 'a-long-enough-password',
+        new_password: 'ValidPass1!',
       }),
     )
     expect(await screen.findByRole('link', { name: /log in/i })).toBeInTheDocument()
   })
 
-  it('blocks a short password or a partial code before calling the API', async () => {
+  it('blocks a weak password or a partial code before calling the API', async () => {
     const user = userEvent.setup()
     renderAt('/reset-password', { email: 'jane@example.com' })
 
     await typeCode(user, '4829')
-    await user.type(screen.getByLabelText(/new password/i), 'a-long-enough-password')
+    await user.type(screen.getByLabelText(/new password/i), 'ValidPass1!')
     await user.click(screen.getByRole('button', { name: /update password/i }))
     expect(await screen.findByRole('alert')).toHaveTextContent(/all 6 digits/i)
 
@@ -102,7 +106,16 @@ describe('account recovery pages', { timeout: 20000 }, () => {
     await user.clear(screen.getByLabelText(/new password/i))
     await user.type(screen.getByLabelText(/new password/i), 'short')
     await user.click(screen.getByRole('button', { name: /update password/i }))
-    expect(await screen.findByRole('alert')).toHaveTextContent(/at least 10/i)
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Password must include uppercase, lowercase, a digit, and a special character.',
+    )
+
+    await user.clear(screen.getByLabelText(/new password/i))
+    await user.type(screen.getByLabelText(/new password/i), 'lowercaseonly1')
+    await user.click(screen.getByRole('button', { name: /update password/i }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Password must include uppercase, lowercase, a digit, and a special character.',
+    )
 
     expect(authApi.confirmPasswordReset).not.toHaveBeenCalled()
   })
@@ -113,7 +126,7 @@ describe('account recovery pages', { timeout: 20000 }, () => {
     renderAt('/reset-password', { email: 'jane@example.com' })
 
     await typeCode(user, '000000')
-    await user.type(screen.getByLabelText(/new password/i), 'a-long-enough-password')
+    await user.type(screen.getByLabelText(/new password/i), 'ValidPass1!')
     await user.click(screen.getByRole('button', { name: /update password/i }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('That code is wrong or has expired.')
